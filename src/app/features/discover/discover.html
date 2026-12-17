@@ -1,0 +1,192 @@
+<main class="page">
+  <header class="topbar">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M4 15 16 5l12 10v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" fill="#B5502F" />
+        <path d="M16 25s-5-3.2-5-6.6A2.7 2.7 0 0 1 16 17a2.7 2.7 0 0 1 5 1.4c0 3.4-5 6.6-5 6.6Z" fill="#FBF4EA" />
+      </svg>
+      <span>Roommater</span>
+    </div>
+    <button type="button" class="icon-btn" aria-label="Esci" (click)="logout()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 16l-4-4 4-4" /><path d="M6 12h10" />
+      </svg>
+    </button>
+  </header>
+
+  @if (!isSeeker() && myHouse()) {
+    <p class="context">Candidati per <strong>{{ myHouse()!.title }}</strong></p>
+  }
+
+  @if (error()) {
+    <p class="error-box context" role="alert">{{ error() }}</p>
+  }
+
+  <section class="deck" aria-live="polite">
+    @if (loading()) {
+      <div class="state"><p class="lead">Cerco le card per te…</p></div>
+    } @else if (!isSeeker() && !myHouse()) {
+      <div class="state">
+        <h2>Presenta casa tua</h2>
+        <p class="lead">Aggiungi foto, affitto e come si vive da voi: poi inizierai a vedere i candidati.</p>
+        <a routerLink="/casa/nuova" class="rm-btn rm-btn--primary">Crea la tua casa</a>
+      </div>
+    } @else if (!current()) {
+      <div class="state">
+        <h2>Per ora hai visto tutto</h2>
+        <p class="lead">
+          {{ isSeeker() ? 'Nuove case arrivano ogni giorno. Ripassa più tardi!' : 'Nuovi candidati arrivano ogni giorno. Ripassa più tardi!' }}
+        </p>
+        <button type="button" class="rm-btn rm-btn--ghost" (click)="load()">Riprova</button>
+      </div>
+    } @else {
+      @if (next(); as card) {
+        <div class="card card--behind" aria-hidden="true">
+          <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: card, behind: true }" />
+        </div>
+      }
+      @for (card of top(); track cardKey(card)) {
+        <article class="card card--top" appSwipeable (swiped)="decide(card, $event)">
+          <span class="stamp stamp--like" aria-hidden="true">BUSSO</span>
+          <span class="stamp stamp--pass" aria-hidden="true">PASSO</span>
+          <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: card, behind: false }" />
+        </article>
+      }
+    }
+  </section>
+
+  @if (current() && !loading()) {
+    <div class="actions">
+      <button type="button" class="action action--pass" aria-label="Passo" (click)="press('pass')">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+      <button type="button" class="rm-btn rm-btn--primary action--like" (click)="press('like')">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z" />
+          <path d="M12 17.5s-3-1.9-3-4a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 2.1-3 4-3 4Z" fill="currentColor" stroke="none" />
+        </svg>
+        Busso!
+      </button>
+    </div>
+  }
+
+  <app-bottom-nav />
+</main>
+
+<!-- ================= CONTENUTO DELLA CARD ================= -->
+<ng-template #cardTpl let-card let-behind="behind">
+  @if (card.kind === 'house') {
+    <!-- Card di una casa (la vede chi cerca) -->
+    <div class="photo">
+      @if (card.house.photos.length > 0) {
+        <img [src]="card.house.photos[behind ? 0 : photoIndex()]" alt="Foto della casa" draggable="false" />
+      }
+      @if (card.house.photos.length > 1 && !behind) {
+        <button type="button" class="photo__nav photo__nav--prev" aria-label="Foto precedente" (click)="changePhoto(-1, card)"></button>
+        <button type="button" class="photo__nav photo__nav--next" aria-label="Foto successiva" (click)="changePhoto(1, card)"></button>
+      }
+      @if (card.house.photos.length > 1) {
+        <div class="dots" aria-hidden="true">
+          @for (p of card.house.photos; track $index) {
+            <span [class.on]="!behind && $index === photoIndex()"></span>
+          }
+        </div>
+      }
+      <span class="badge">Affinità {{ card.affinity }}%</span>
+    </div>
+
+    <div class="body">
+      <h1>{{ card.house.title }}</h1>
+      <p class="meta">
+        <strong>{{ card.house.rent_monthly }} €</strong> / mese
+        · {{ card.house.bills_included ? 'spese incluse' : 'spese escluse' }}
+        · {{ card.house.room_type }}
+      </p>
+      <p class="meta">
+        {{ card.zoneName ?? 'Torino' }}
+        @if (card.house.address_hint) { · {{ card.house.address_hint }} }
+      </p>
+
+      @if (card.housemates.length > 0) {
+        <div class="mates">
+          <div class="avatars">
+            @for (mate of card.housemates; track mate.id) {
+              <span class="avatar" [style.background]="avatarColor(mate.display_name)">{{ mate.display_name.charAt(0) }}</span>
+            }
+          </div>
+          <p>
+            <strong>
+              @for (mate of card.housemates; track mate.id; let last = $last; let first = $first) {
+                @if (!first) { {{ last ? ' e ' : ', ' }} }{{ mate.display_name }}@if (ageFrom(mate.birth_date); as age) {, {{ age }}}
+              }
+            </strong>
+            <br /><span class="muted">vivono qui e cercano te</span>
+          </p>
+        </div>
+      }
+
+      @if (card.house.description) {
+        <p class="text">{{ card.house.description }}</p>
+      }
+
+      <div class="tags">
+        @for (interest of card.sharedInterests; track interest) {
+          <span class="tag tag--shared">{{ interest }} in comune</span>
+        }
+        @for (tag of houseTags(card); track tag) {
+          <span class="tag">{{ tag }}</span>
+        }
+      </div>
+    </div>
+  } @else {
+    <!-- Card di un cercatore (la vede la casa) -->
+    <div class="hero" [style.background]="avatarColor(card.seeker.display_name)">
+      <span class="hero__initial" aria-hidden="true">{{ card.seeker.display_name.charAt(0) }}</span>
+      <span class="badge">Affinità {{ card.affinity }}%</span>
+    </div>
+
+    <div class="body">
+      <h1>
+        {{ card.seeker.display_name }}@if (ageFrom(card.seeker.birth_date); as age) {, {{ age }}}
+      </h1>
+      @if (card.seeker.occupation) {
+        <p class="meta">{{ card.seeker.occupation }}</p>
+      }
+      <p class="meta">
+        Budget fino a <strong>{{ card.seeker.budget_max }} €</strong>
+        @if (card.seeker.move_in_from) { · da {{ monthYear(card.seeker.move_in_from) }} }
+      </p>
+
+      @if (card.seeker.bio) {
+        <p class="text">{{ card.seeker.bio }}</p>
+      }
+
+      <div class="tags">
+        @for (interest of card.seeker.interests; track interest) {
+          <span class="tag" [class.tag--shared]="isShared(interest, card.sharedInterests)">{{ interest }}</span>
+        }
+      </div>
+      <div class="tags">
+        @for (tag of habitTags(card.seeker.habits); track tag) {
+          <span class="tag tag--plain">{{ tag }}</span>
+        }
+      </div>
+    </div>
+  }
+</ng-template>
+
+<!-- ================= È UN MATCH! ================= -->
+@if (match(); as m) {
+  <div class="match-backdrop">
+    <div class="match" role="dialog" aria-modal="true" aria-labelledby="match-title">
+      <svg width="64" height="64" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M4 15 16 5l12 10v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" fill="#FFFDF9" />
+        <path d="M16 25s-5-3.2-5-6.6A2.7 2.7 0 0 1 16 17a2.7 2.7 0 0 1 5 1.4c0 3.4-5 6.6-5 6.6Z" fill="#5E7A4E" />
+      </svg>
+      <h2 id="match-title">È un match!</h2>
+      <p>Tu e {{ m.names }} vi piacete. Scrivetevi per conoscervi meglio!</p>
+      <a class="rm-btn match__btn" [routerLink]="['/chat', m.id]">Scrivi ora</a>
+      <button type="button" class="match__later" (click)="closeMatch()">Continua a scoprire</button>
+    </div>
+  </div>
+}

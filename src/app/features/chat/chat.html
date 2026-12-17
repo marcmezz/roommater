@@ -1,0 +1,65 @@
+<main class="page">
+  <header class="topbar">
+    <a routerLink="/match" class="icon-btn" aria-label="Torna ai match">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7" />
+      </svg>
+    </a>
+    @if (match(); as m) {
+      <div class="topbar__who">
+        <strong>{{ m.title }}</strong>
+        <span>{{ m.house.title }}</span>
+      </div>
+    }
+  </header>
+
+  <section class="messages" #scroller aria-live="polite">
+    @if (loading()) {
+      <p class="lead center">Un attimo…</p>
+    } @else if (match() && bubbles().length === 0) {
+      <div class="center intro">
+        <h2>È un match!</h2>
+        <p class="lead">Rompete il ghiaccio: presentatevi e organizzate una visita alla casa.</p>
+      </div>
+    }
+
+    @for (b of bubbles(); track b.message.id) {
+      @if (b.dayLabel) {
+        <p class="day">{{ b.dayLabel }}</p>
+      }
+      <div class="bubble-row" [class.bubble-row--mine]="b.mine">
+        <div class="bubble" [class.bubble--mine]="b.mine">
+          @if (b.showName) {
+            <span class="bubble__name">{{ b.senderName }}</span>
+          }
+          <span class="bubble__text">{{ b.message.body }}</span>
+          <span class="bubble__time">{{ time(b.message.created_at) }}</span>
+        </div>
+      </div>
+    }
+  </section>
+
+  @if (error()) {
+    <p class="error-box composer-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (match()) {
+    <form class="composer" (submit)="$event.preventDefault(); send()">
+      <label for="draft" class="visually-hidden">Scrivi un messaggio</label>
+      <textarea
+        id="draft"
+        rows="1"
+        maxlength="2000"
+        placeholder="Scrivi un messaggio…"
+        [value]="draft()"
+        (input)="draft.set($any($event.target).value)"
+        (keydown)="onKeydown($event)"
+      ></textarea>
+      <button type="submit" class="send" aria-label="Invia" [disabled]="!draft().trim() || sending()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h13M13 6l6 6-6 6" />
+        </svg>
+      </button>
+    </form>
+  }
+</main>

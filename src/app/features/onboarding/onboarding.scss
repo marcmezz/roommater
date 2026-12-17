@@ -1,0 +1,162 @@
+:host {
+  display: block;
+}
+
+.page {
+  min-height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+// ---------- Barra in alto ----------
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--rm-cream);
+}
+
+.icon-btn,
+.icon-btn-placeholder {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  border-radius: 14px;
+  border: 1.5px solid var(--rm-border);
+  background: var(--rm-surface);
+  color: var(--rm-cocoa);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.progress {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--rm-sand);
+  overflow: hidden;
+}
+
+.progress__bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--rm-terracotta);
+  transition: width 0.3s ease;
+}
+
+.step-count {
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--rm-hazel);
+  min-width: 28px;
+  text-align: right;
+}
+
+// ---------- Contenuto ----------
+.content {
+  flex: 1;
+  padding: 8px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+h1 {
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+// ---------- Scelta del ruolo ----------
+.role-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+  padding: 22px 20px;
+  border-radius: var(--rm-radius-card);
+  border: 2px solid var(--rm-border);
+  background: var(--rm-surface);
+  color: var(--rm-cocoa);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  svg {
+    color: var(--rm-terracotta);
+    margin-bottom: 4px;
+  }
+
+  &--active {
+    border-color: var(--rm-terracotta);
+    box-shadow: var(--rm-shadow-card);
+  }
+}
+
+.role-card__title {
+  font-family: var(--rm-font-title);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.role-card__text {
+  color: var(--rm-hazel);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+// ---------- Interesse personalizzato ----------
+.add-interest {
+  display: flex;
+  gap: 8px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding: 0 16px;
+    border-radius: var(--rm-radius-field);
+    border: 1.5px solid var(--rm-border);
+    background: var(--rm-surface);
+    font: inherit;
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--rm-cocoa);
+    outline: none;
+
+    &:focus {
+      border-color: var(--rm-terracotta);
+    }
+  }
+}
+
+.add-btn {
+  height: 48px;
+  padding: 0 18px;
+}
+
+// ---------- Pulsante finale ----------
+.footer {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 20px 20px;
+  background: linear-gradient(to top, var(--rm-cream) 75%, transparent);
+}
+
+.cta {
+  width: 100%;
+}

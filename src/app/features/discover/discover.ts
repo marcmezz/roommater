@@ -1,0 +1,168 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth';
+import { ageFrom, FeedCard, FeedService, HouseCard, SeekerCard, SwipeDirection } from '../../core/feed';
+import { House, HouseService } from '../../core/house';
+import { ProfileService } from '../../core/profile';
+import { BottomNav } from '../../shared/bottom-nav';
+import { Swipeable } from './swipeable';
+
+const AVATAR_COLORS = ['#E9B98F', '#B9C9A6', '#E8C4A6', '#D9B8C4', '#C9C1A6', '#F2C59B'];
+
+@Component({
+  selector: 'app-discover',
+  imports: [RouterLink, NgTemplateOutlet, Swipeable, BottomNav],
+  templateUrl: './discover.html',
+  styleUrl: './discover.scss',
+})
+export class Discover implements OnInit {
+  readonly profiles = inject(ProfileService);
+  private feed = inject(FeedService);
+  private houses = inject(HouseService);
+  private auth = inject(AuthService);
+  private router = inject(Router);
+
+  private swipeable = viewChild(Swipeable);
+
+  readonly isSeeker = computed(() => this.profiles.profile()?.role === 'seeker');
+  readonly myHouse = signal<House | null>(null);
+
+  readonly cards = signal<FeedCard[]>([]);
+  readonly current = computed(() => this.cards()[0] ?? null);
+  readonly next = computed(() => this.cards()[1] ?? null);
+  /** La card in cima, come lista: così cambiando card la direttiva riparte da zero */
+  readonly top = computed(() => (this.current() ? [this.current()!] : []));
+
+  readonly photoIndex = signal(0);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly match = signal<{ id: string; names: string } | null>(null);
+
+  readonly ageFrom = ageFrom;
+
+  /** "2027-02-01" → "febbraio 2027" */
+  monthYear(date: string): string {
+    return new Date(date).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+  }
+
+  async ngOnInit() {
+    await this.load();
+  }
+
+  async load() {
+    const me = this.profiles.profile();
+    if (!me) return;
+
+    this.loading.set(true);
+    this.error.set(null);
+    try {
+      if (me.role === 'seeker') {
+        this.cards.set(await this.feed.seekerFeed(me));
+      } else {
+        const [house] = await this.houses.myHouses();
+        this.myHouse.set(house ?? null);
+        this.cards.set(house ? await this.feed.houseFeed(house.id, me, house) : []);
+      }
+    } catch {
+      this.error.set('Non riesco a caricare le card. Controlla la connessione e riprova.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  /** Pulsanti Passo / Busso!: animano la card, poi parte decide() */
+  press(direction: SwipeDirection) {
+    this.swipeable()?.fling(direction);
+  }
+
+  async decide(card: FeedCard, direction: SwipeDirection) {
+    const me = this.profiles.profile();
+    if (!me) return;
+
+    // Togliamo subito la card: l'app resta reattiva mentre salviamo
+    this.cards.update((list) => list.slice(1));
+    this.photoIndex.set(0);
+
+    try {
+      const { matchId } =
+        card.kind === 'house'
+          ? await this.feed.swipe({ houseId: card.house.id, seekerId: me.id, actor: 'seeker', direction })
+          : await this.feed.swipe({ houseId: this.myHouse()!.id, seekerId: card.seeker.id, actor: 'house', direction });
+
+      if (matchId) {
+        this.match.set({
+          id: matchId,
+          names:
+            card.kind === 'house'
+              ? card.housemates.map((h) => h.display_name).join(' e ') || 'la casa'
+              : card.seeker.display_name,
+        });
+      }
+    } catch {
+      this.error.set('Ops, la tua scelta non è stata salvata. Riprova più tardi.');
+    }
+
+    if (this.cards().length === 0) await this.load();
+  }
+
+  /** Tocco sulla metà destra/sinistra della foto: foto successiva/precedente */
+  changePhoto(step: 1 | -1, card: HouseCard) {
+    const last = card.house.photos.length - 1;
+    this.photoIndex.update((i) => Math.max(0, Math.min(last, i + step)));
+  }
+
+  cardKey(card: FeedCard): string {
+    return card.kind === 'house' ? card.house.id : card.seeker.id;
+  }
+
+  avatarColor(name: string): string {
+    let hash = 0;
+    for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+    return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+  }
+
+  isShared(interest: string, shared: string[]): boolean {
+    return shared.some((s) => s.toLowerCase() === interest.toLowerCase());
+  }
+
+  /** Le caratteristiche della casa, in etichette brevi */
+  houseTags(card: HouseCard): string[] {
+    const h = card.house;
+    const r = h.house_rules ?? {};
+    const tags: string[] = [];
+    if (h.shared_dinners === 'spesso') tags.push('Cene insieme spesso');
+    if (h.shared_dinners === 'a volte') tags.push('Cene insieme a volte');
+    if (h.shared_dinners === 'mai') tags.push('Ognuno cucina per sé');
+    if (r.fumo === false) tags.push('Non fumatori');
+    if (r.fumo === true) tags.push('Si può fumare');
+    if (r.animali === true) tags.push('Animali ok');
+    if (r.ospiti === 'spesso') tags.push('Ospiti benvenuti');
+    if (r.ospiti === 'raramente') tags.push('Pochi ospiti');
+    return tags;
+  }
+
+  /** Le abitudini del cercatore, in etichette brevi */
+  habitTags(habits: SeekerCard['seeker']['habits']): string[] {
+    const tags: string[] = [];
+    const pulizia = ['', 'Zen sul disordine', 'Easy', 'Ordine nella media', 'Preciso', 'Maniaco dell\'ordine'];
+    if (habits.pulizia) tags.push(pulizia[habits.pulizia]);
+    if (habits.orari === 'mattiniero') tags.push('Mattiniero');
+    if (habits.orari === 'notturno') tags.push('Nottambulo');
+    if (habits.orari === 'flessibile') tags.push('Orari flessibili');
+    if (habits.fumo === true) tags.push('Fuma');
+    if (habits.fumo === false) tags.push('Non fuma');
+    if (habits.animali === true) tags.push('Ha animali');
+    if (habits.ospiti === 'spesso') tags.push('Ospiti spesso');
+    return tags;
+  }
+
+  closeMatch() {
+    this.match.set(null);
+  }
+
+  async logout() {
+    await this.auth.signOut();
+    this.router.navigateByUrl('/login');
+  }
+}

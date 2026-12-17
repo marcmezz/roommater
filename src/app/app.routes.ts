@@ -1,3 +1,37 @@
 import { Routes } from '@angular/router';
+import { authGuard, guestGuard } from './core/auth.guard';
+import { offererGuard, onboardingGuard, profileCompleteGuard } from './core/profile.guard';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  {
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/login').then((m) => m.Login),
+  },
+  {
+    path: 'onboarding',
+    canActivate: [authGuard, onboardingGuard],
+    loadComponent: () => import('./features/onboarding/onboarding').then((m) => m.Onboarding),
+  },
+  {
+    path: 'casa/nuova',
+    canActivate: [authGuard, profileCompleteGuard, offererGuard],
+    loadComponent: () => import('./features/house/create-house').then((m) => m.CreateHouse),
+  },
+  {
+    path: 'match',
+    canActivate: [authGuard, profileCompleteGuard],
+    loadComponent: () => import('./features/matches/matches').then((m) => m.Matches),
+  },
+  {
+    path: 'chat/:id',
+    canActivate: [authGuard, profileCompleteGuard],
+    loadComponent: () => import('./features/chat/chat').then((m) => m.Chat),
+  },
+  {
+    path: '',
+    canActivate: [authGuard, profileCompleteGuard],
+    loadComponent: () => import('./features/discover/discover').then((m) => m.Discover),
+  },
+  { path: '**', redirectTo: '' },
+];

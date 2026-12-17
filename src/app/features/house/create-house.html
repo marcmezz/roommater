@@ -1,0 +1,181 @@
+<main class="page">
+  <header class="topbar">
+    <a routerLink="/" class="icon-btn" aria-label="Torna alla home">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7" />
+      </svg>
+    </a>
+    <span class="topbar__title">La tua casa</span>
+  </header>
+
+  <form class="content" [formGroup]="form" (ngSubmit)="submit()">
+    <div>
+      <h1>Presenta casa vostra</h1>
+      <p class="lead">Chi cerca vuole vedere la stanza, ma soprattutto capire come si vive con voi.</p>
+    </div>
+
+    <!-- ================= FOTO ================= -->
+    <section class="block">
+      <h2 class="section-title">Foto <span class="muted">({{ photos().length }}/{{ maxPhotos }})</span></h2>
+      <p class="block__hint">La prima è la copertina della card. Tocca una foto per metterla in copertina.</p>
+
+      <div class="photo-grid">
+        @for (photo of photos(); track photo.preview; let i = $index) {
+          <div class="photo" [class.photo--cover]="i === 0">
+            <button type="button" class="photo__img" (click)="makeCover(i)" [attr.aria-label]="i === 0 ? 'Foto di copertina' : 'Metti in copertina la foto ' + (i + 1)">
+              <img [src]="photo.preview" alt="" />
+            </button>
+            @if (i === 0) {
+              <span class="photo__badge">Copertina</span>
+            }
+            <button type="button" class="photo__remove" (click)="removePhoto(i)" [attr.aria-label]="'Rimuovi la foto ' + (i + 1)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          </div>
+        }
+        @if (photos().length < maxPhotos) {
+          <label class="photo-add">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" /><circle cx="12" cy="12.5" r="3.5" />
+            </svg>
+            <span>Aggiungi</span>
+            <input type="file" accept="image/*" multiple class="visually-hidden" (change)="onPhotosSelected($event)" />
+          </label>
+        }
+      </div>
+      @if (photoError()) {
+        <small class="hint">{{ photoError() }}</small>
+      }
+    </section>
+
+    <!-- ================= LA STANZA ================= -->
+    <section class="block fields">
+      <h2 class="section-title">La stanza</h2>
+
+      <label class="field">
+        <span>Titolo dell'annuncio</span>
+        <input type="text" formControlName="title" maxlength="80" placeholder="Es. Stanza luminosa a due passi dal Valentino" />
+        @if (form.controls.title.touched && form.controls.title.invalid) {
+          <small class="hint">Scrivi un titolo di almeno 3 caratteri</small>
+        }
+      </label>
+
+      <fieldset class="choice">
+        <legend>Tipo di stanza</legend>
+        <div class="segmented">
+          @for (option of roomTypeOptions; track option.value) {
+            <button type="button" [class.active]="roomType() === option.value" [attr.aria-pressed]="roomType() === option.value" (click)="roomType.set(option.value)">{{ option.label }}</button>
+          }
+        </div>
+      </fieldset>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Affitto al mese</span>
+          <div class="money">
+            <input type="number" inputmode="numeric" min="50" max="3000" step="10" formControlName="rentMonthly" />
+            <span aria-hidden="true">€</span>
+          </div>
+        </label>
+        <label class="field">
+          <span>Libera da <em>(facolt.)</em></span>
+          <input type="date" formControlName="availableFrom" />
+        </label>
+      </div>
+      @if (form.controls.rentMonthly.touched && form.controls.rentMonthly.invalid) {
+        <small class="hint">Inserisci un affitto tra 50 e 3000 €</small>
+      }
+
+      <fieldset class="choice">
+        <legend>Spese incluse nell'affitto?</legend>
+        <div class="segmented">
+          @for (option of yesNoOptions; track option.label) {
+            <button type="button" [class.active]="billsIncluded() === option.value" [attr.aria-pressed]="billsIncluded() === option.value" (click)="billsIncluded.set(option.value)">{{ option.label }}</button>
+          }
+        </div>
+      </fieldset>
+    </section>
+
+    <!-- ================= DOVE ================= -->
+    <section class="block fields">
+      <h2 class="section-title">Dove</h2>
+
+      <label class="field">
+        <span>Quartiere</span>
+        <select formControlName="zoneId">
+          <option [ngValue]="0" disabled>Scegli il quartiere</option>
+          @for (zone of zones(); track zone.id) {
+            <option [ngValue]="zone.id">{{ zone.name }}</option>
+          }
+        </select>
+        @if (form.controls.zoneId.touched && form.controls.zoneId.invalid) {
+          <small class="hint">Scegli un quartiere</small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Un riferimento in zona <em>(facoltativo)</em></span>
+        <input type="text" formControlName="addressHint" maxlength="80" placeholder="Es. vicino al Politecnico, fermata metro Nizza" />
+        <small class="muted">Niente indirizzo esatto: lo darete voi in chat a chi vi convince.</small>
+      </label>
+    </section>
+
+    <!-- ================= LA VITA IN CASA ================= -->
+    <section class="block fields">
+      <h2 class="section-title">La vita in casa</h2>
+
+      <label class="field">
+        <span>Raccontate la casa e chi ci vive <em>(facoltativo)</em></span>
+        <textarea formControlName="description" rows="5" maxlength="1000" placeholder="Es. Siamo Giulia e Pietro, lavoriamo entrambi. La domenica facciamo pranzo insieme, in settimana ognuno ha i suoi ritmi. Il salone è grande e c'è un balcone con le piante."></textarea>
+        <small class="counter">{{ form.controls.description.value.length }}/1000</small>
+      </label>
+
+      <fieldset class="choice">
+        <legend>Si mangia insieme?</legend>
+        <div class="segmented">
+          @for (option of dinnerOptions; track option.value) {
+            <button type="button" [class.active]="sharedDinners() === option.value" [attr.aria-pressed]="sharedDinners() === option.value" (click)="sharedDinners.set(option.value)">{{ option.label }}</button>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="choice">
+        <legend>Ospiti</legend>
+        <div class="segmented">
+          @for (option of ospitiOptions; track option.value) {
+            <button type="button" [class.active]="rules().ospiti === option.value" [attr.aria-pressed]="rules().ospiti === option.value" (click)="setRule('ospiti', option.value)">{{ option.label }}</button>
+          }
+        </div>
+      </fieldset>
+
+      <div class="choice-row">
+        <fieldset class="choice">
+          <legend>Si può fumare?</legend>
+          <div class="segmented">
+            @for (option of yesNoOptions; track option.label) {
+              <button type="button" [class.active]="rules().fumo === option.value" [attr.aria-pressed]="rules().fumo === option.value" (click)="setRule('fumo', option.value)">{{ option.label }}</button>
+            }
+          </div>
+        </fieldset>
+        <fieldset class="choice">
+          <legend>Animali ok?</legend>
+          <div class="segmented">
+            @for (option of yesNoOptions; track option.label) {
+              <button type="button" [class.active]="rules().animali === option.value" [attr.aria-pressed]="rules().animali === option.value" (click)="setRule('animali', option.value)">{{ option.label }}</button>
+            }
+          </div>
+        </fieldset>
+      </div>
+    </section>
+
+    @if (error()) {
+      <p class="error-box" role="alert">{{ error() }}</p>
+    }
+
+    <div class="footer">
+      <button type="submit" class="rm-btn rm-btn--primary cta" [disabled]="saving()">
+        {{ saving() ? 'Carico le foto…' : 'Pubblica la casa' }}
+      </button>
+    </div>
+  </form>
+</main>

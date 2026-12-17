@@ -1,0 +1,175 @@
+:host {
+  display: block;
+}
+
+.page {
+  min-height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--rm-cream);
+}
+
+.topbar__title {
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  border: 1.5px solid var(--rm-border);
+  background: var(--rm-surface);
+  color: var(--rm-cocoa);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.content {
+  padding: 4px 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+h1 {
+  font-size: 30px;
+  line-height: 1.15;
+  margin-bottom: 8px;
+}
+
+.block {
+  background: var(--rm-surface);
+  border-radius: 24px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  .section-title {
+    margin-top: 0;
+  }
+}
+
+.block__hint {
+  margin: -6px 0 0;
+  color: var(--rm-hazel);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+// I campi dentro i blocchi bianchi hanno lo sfondo crema, per staccare
+.block .field input,
+.block .field textarea,
+.block .field select {
+  background: var(--rm-cream);
+}
+
+// ---------- Foto ----------
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.photo {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--rm-sand);
+
+  &--cover {
+    outline: 3px solid var(--rm-terracotta);
+    outline-offset: -3px;
+  }
+}
+
+.photo__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.photo__badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--rm-terracotta);
+  color: var(--rm-surface);
+  font-size: 11px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.photo__remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(59, 42, 34, 0.78);
+  color: var(--rm-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.photo-add {
+  aspect-ratio: 1;
+  border-radius: 16px;
+  border: 2px dashed var(--rm-border);
+  background: var(--rm-cream);
+  color: var(--rm-terracotta);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+
+  &:focus-within {
+    border-color: var(--rm-terracotta);
+  }
+}
+
+// ---------- Pulsante finale ----------
+.footer {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -20px;
+  padding: 12px 20px 20px;
+  background: linear-gradient(to top, var(--rm-cream) 75%, transparent);
+}
+
+.cta {
+  width: 100%;
+}

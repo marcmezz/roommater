@@ -1,0 +1,139 @@
+import { Component, computed, ElementRef, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth';
+import { MatchesService, MatchSummary, Message } from '../../core/matches';
+
+/** Un messaggio pronto da mostrare */
+interface Bubble {
+  message: Message;
+  mine: boolean;
+  senderName: string;
+  /** Mostra il nome sopra al fumetto (chat di gruppo, primo di una serie) */
+  showName: boolean;
+  /** Mostra la data sopra al fumetto (primo messaggio di un nuovo giorno) */
+  dayLabel: string | null;
+}
+
+@Component({
+  selector: 'app-chat',
+  imports: [RouterLink],
+  templateUrl: './chat.html',
+  styleUrl: './chat.scss',
+})
+export class Chat implements OnInit, OnDestroy {
+  /** L'id del match, preso dall'URL /chat/:id */
+  private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+
+  private service = inject(MatchesService);
+  private auth = inject(AuthService);
+  private scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+
+  readonly match = signal<MatchSummary | null>(null);
+  readonly messages = signal<Message[]>([]);
+  readonly draft = signal('');
+  readonly loading = signal(true);
+  readonly sending = signal(false);
+  readonly error = signal<string | null>(null);
+
+  private stopListening: (() => void) | null = null;
+
+  readonly bubbles = computed<Bubble[]>(() => {
+    const match = this.match();
+    const me = this.auth.user()?.id;
+    if (!match) return [];
+
+    const names = new Map([match.seeker, ...match.housemates].map((p) => [p.id, p.display_name]));
+    const isGroup = match.housemates.length + 1 > 2;
+
+    return this.messages().map((message, i, all) => {
+      const prev = all[i - 1];
+      const mine = message.sender_id === me;
+      const day = dayLabel(message.created_at);
+      return {
+        message,
+        mine,
+        senderName: names.get(message.sender_id) ?? 'Utente',
+        showName: isGroup && !mine && prev?.sender_id !== message.sender_id,
+        dayLabel: !prev || dayLabel(prev.created_at) !== day ? day : null,
+      };
+    });
+  });
+
+  async ngOnInit() {
+    try {
+      const match = await this.service.get(this.id);
+      if (!match) {
+        this.error.set('Questa conversazione non esiste o non è tua.');
+        return;
+      }
+      this.match.set(match);
+      this.messages.set(await this.service.messages(match.id));
+      this.scrollToBottom();
+
+      this.stopListening = this.service.listen(match.id, (message) => this.add(message));
+    } catch {
+      this.error.set('Non riesco a caricare la chat. Riprova tra un attimo.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  ngOnDestroy() {
+    this.stopListening?.();
+  }
+
+  async send() {
+    const body = this.draft().trim();
+    const match = this.match();
+    if (!body || !match || this.sending()) return;
+
+    this.sending.set(true);
+    this.error.set(null);
+    try {
+      const message = await this.service.send(match.id, body);
+      this.draft.set('');
+      this.add(message);
+    } catch {
+      this.error.set('Messaggio non inviato. Riprova.');
+    } finally {
+      this.sending.set(false);
+    }
+  }
+
+  /** Invio con Enter, a capo con Shift+Enter */
+  onKeydown(event: KeyboardEvent) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      this.send();
+    }
+  }
+
+  time(iso: string): string {
+    return new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  /** Aggiunge un messaggio evitando i doppioni (il nostro arriva anche dal realtime) */
+  private add(message: Message) {
+    if (this.messages().some((m) => m.id === message.id)) return;
+    this.messages.update((list) => [...list, message]);
+    this.scrollToBottom();
+  }
+
+  private scrollToBottom() {
+    // aspettiamo che Angular disegni il nuovo messaggio
+    setTimeout(() => {
+      const el = this.scroller()?.nativeElement;
+      if (el) el.scrollTop = el.scrollHeight;
+    });
+  }
+}
+
+function dayLabel(iso: string): string {
+  const date = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return 'Oggi';
+  if (date.toDateString() === yesterday.toDateString()) return 'Ieri';
+  return date.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+}
