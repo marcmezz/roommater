@@ -1,4 +1,5 @@
 import { inject, Injectable } from '@angular/core';
+import { environment } from '../../environments/environment';
 import { SupabaseService } from './supabase';
 
 export interface InvitePreview {
@@ -24,9 +25,13 @@ export class InviteService {
     return data as string;
   }
 
-  /** Il link da condividere, es. https://roommater-hazel.vercel.app/invito/K7MQ2XRP */
+  /**
+   * Il link da condividere, es. https://roommater-hazel.vercel.app/invito/K7MQ2XRP
+   * Usa sempre l'indirizzo pubblico (environment.appUrl), anche se l'app è
+   * aperta da un'anteprima di Vercel protetta da login.
+   */
   link(code: string): string {
-    return `${location.origin}/invito/${code}`;
+    return `${environment.appUrl}/invito/${code}`;
   }
 
   /** Anteprima della casa (null se l'invito non esiste o è scaduto) */
