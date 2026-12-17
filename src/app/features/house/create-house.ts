@@ -1,11 +1,12 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { HouseRules, HouseService, RoomType, SharedDinners } from '../../core/house';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { House, HouseRules, HouseService, NewHouse, PhotoItem, RoomType, SharedDinners } from '../../core/house';
 import { ProfileService, Zone } from '../../core/profile';
 
+/** Una foto nel modulo, con l'anteprima da mostrare */
 interface PhotoDraft {
-  file: File;
+  item: PhotoItem;
   preview: string;
 }
 
@@ -23,6 +24,10 @@ export class CreateHouse implements OnInit, OnDestroy {
   private profiles = inject(ProfileService);
   private router = inject(Router);
   private fb = inject(NonNullableFormBuilder);
+
+  /** Presente su /casa/:id/modifica, assente su /casa/nuova */
+  readonly houseId = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  readonly isEdit = !!this.houseId;
 
   readonly maxPhotos = MAX_PHOTOS;
 
@@ -52,6 +57,9 @@ export class CreateHouse implements OnInit, OnDestroy {
   readonly roomType = signal<RoomType>('singola');
   readonly sharedDinners = signal<SharedDinners>('a volte');
   readonly billsIncluded = signal(false);
+  /** Annuncio visibile ai cercatori (false = in pausa) */
+  readonly isActive = signal(true);
+  readonly loading = signal(false);
   readonly rules = signal<HouseRules>({ fumo: false, animali: false, ospiti: 'a volte' });
 
   readonly form = this.fb.group({
@@ -67,15 +75,47 @@ export class CreateHouse implements OnInit, OnDestroy {
   readonly error = signal<string | null>(null);
 
   async ngOnInit() {
+    this.loading.set(this.isEdit);
     try {
-      this.zones.set(await this.profiles.getZones());
+      const [zones, house] = await Promise.all([
+        this.profiles.getZones(),
+        this.houseId ? this.houses.get(this.houseId) : Promise.resolve(null),
+      ]);
+      this.zones.set(zones);
+      if (this.isEdit) {
+        if (!house) {
+          this.error.set('Questa casa non esiste o non fai parte dei suoi coinquilini.');
+          return;
+        }
+        this.fill(house);
+      }
     } catch {
-      this.error.set('Non riesco a caricare i quartieri. Ricarica la pagina.');
+      this.error.set('Non riesco a caricare i dati. Ricarica la pagina.');
+    } finally {
+      this.loading.set(false);
     }
   }
 
   ngOnDestroy() {
-    this.photos().forEach((p) => URL.revokeObjectURL(p.preview));
+    this.photos().forEach((p) => p.item.kind === 'new' && URL.revokeObjectURL(p.preview));
+  }
+
+  /** Riempie il modulo con i dati della casa da modificare */
+  private fill(house: House) {
+    this.form.setValue({
+      title: house.title,
+      description: house.description ?? '',
+      zoneId: house.zone_id ?? 0,
+      addressHint: house.address_hint ?? '',
+      rentMonthly: house.rent_monthly,
+      availableFrom: house.available_from ?? '',
+    });
+    this.roomType.set(house.room_type);
+    this.sharedDinners.set(house.shared_dinners ?? 'a volte');
+    this.billsIncluded.set(house.bills_included);
+    this.rules.update((r) => ({ ...r, ...house.house_rules }));
+    this.isActive.set(house.is_active);
+    this.photos.set(house.photos.map((url) => ({ item: { kind: 'existing', url }, preview: url })));
   }
 
   onPhotosSelected(event: Event) {
@@ -94,13 +134,15 @@ export class CreateHouse implements OnInit, OnDestroy {
       this.photoError.set(`Puoi caricare al massimo ${MAX_PHOTOS} foto.`);
     }
 
-    const drafts = valid.slice(0, room).map((file) => ({ file, preview: URL.createObjectURL(file) }));
+    const drafts: PhotoDraft[] = valid
+      .slice(0, room)
+      .map((file) => ({ item: { kind: 'new', file }, preview: URL.createObjectURL(file) }));
     this.photos.update((list) => [...list, ...drafts]);
   }
 
   removePhoto(index: number) {
     this.photos.update((list) => {
-      URL.revokeObjectURL(list[index].preview);
+      if (list[index].item.kind === 'new') URL.revokeObjectURL(list[index].preview);
       return list.filter((_, i) => i !== index);
     });
   }
@@ -125,21 +167,28 @@ export class CreateHouse implements OnInit, OnDestroy {
     this.error.set(null);
     const value = this.form.getRawValue();
 
+    const input: NewHouse = {
+      title: value.title.trim(),
+      description: value.description.trim() || null,
+      zoneId: value.zoneId,
+      addressHint: value.addressHint.trim() || null,
+      rentMonthly: value.rentMonthly,
+      billsIncluded: this.billsIncluded(),
+      roomType: this.roomType(),
+      availableFrom: value.availableFrom || null,
+      sharedDinners: this.sharedDinners(),
+      rules: this.rules(),
+    };
+
     try {
+      if (this.houseId) {
+        await this.houses.update(this.houseId, { ...input, isActive: this.isActive() }, this.photos().map((p) => p.item));
+        await this.router.navigateByUrl('/profilo');
+        return;
+      }
       await this.houses.create(
-        {
-          title: value.title.trim(),
-          description: value.description.trim() || null,
-          zoneId: value.zoneId,
-          addressHint: value.addressHint.trim() || null,
-          rentMonthly: value.rentMonthly,
-          billsIncluded: this.billsIncluded(),
-          roomType: this.roomType(),
-          availableFrom: value.availableFrom || null,
-          sharedDinners: this.sharedDinners(),
-          rules: this.rules(),
-        },
-        this.photos().map((p) => p.file),
+        input,
+        this.photos().flatMap((p) => (p.item.kind === 'new' ? [p.item.file] : [])),
       );
       await this.router.navigateByUrl('/');
     } catch {

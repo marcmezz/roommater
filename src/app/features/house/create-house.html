@@ -1,18 +1,37 @@
 <main class="page">
   <header class="topbar">
-    <a routerLink="/" class="icon-btn" aria-label="Torna alla home">
+    <a [routerLink]="isEdit ? '/profilo' : '/'" class="icon-btn" [attr.aria-label]="isEdit ? 'Torna al profilo' : 'Torna alla home'">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M15 5l-7 7 7 7" />
       </svg>
     </a>
-    <span class="topbar__title">La tua casa</span>
+    <span class="topbar__title">{{ isEdit ? 'Modifica la casa' : 'La tua casa' }}</span>
   </header>
 
   <form class="content" [formGroup]="form" (ngSubmit)="submit()">
-    <div>
-      <h1>Presenta casa vostra</h1>
-      <p class="lead">Chi cerca vuole vedere la stanza, ma soprattutto capire come si vive con voi.</p>
-    </div>
+    @if (isEdit) {
+      <!-- ================= ANNUNCIO ATTIVO / IN PAUSA ================= -->
+      <section class="block status" [class.status--paused]="!isActive()">
+        <div>
+          <h2 class="section-title">{{ isActive() ? 'Annuncio attivo' : 'Annuncio in pausa' }}</h2>
+          <p class="block__hint">
+            {{ isActive() ? 'I cercatori vedono la vostra casa nelle card.' : 'La casa non compare ai cercatori. Match e chat restano.' }}
+          </p>
+        </div>
+        <button type="button" class="rm-btn rm-btn--ghost status__btn" (click)="isActive.set(!isActive())">
+          {{ isActive() ? 'Metti in pausa' : 'Riattiva' }}
+        </button>
+      </section>
+    } @else {
+      <div>
+        <h1>Presenta casa vostra</h1>
+        <p class="lead">Chi cerca vuole vedere la stanza, ma soprattutto capire come si vive con voi.</p>
+      </div>
+    }
+
+    @if (loading()) {
+      <p class="lead">Carico la casa…</p>
+    }
 
     <!-- ================= FOTO ================= -->
     <section class="block">
@@ -173,8 +192,12 @@
     }
 
     <div class="footer">
-      <button type="submit" class="rm-btn rm-btn--primary cta" [disabled]="saving()">
-        {{ saving() ? 'Carico le foto…' : 'Pubblica la casa' }}
+      <button type="submit" class="rm-btn rm-btn--primary cta" [disabled]="saving() || loading()">
+        @if (saving()) {
+          {{ isEdit ? 'Salvo…' : 'Carico le foto…' }}
+        } @else {
+          {{ isEdit ? 'Salva le modifiche' : 'Pubblica la casa' }}
+        }
       </button>
     </div>
   </form>

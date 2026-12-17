@@ -77,6 +77,31 @@ h1 {
   background: var(--rm-cream);
 }
 
+// ---------- Annuncio attivo / in pausa ----------
+.status {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 2px solid #CFDCC4;
+
+  .block__hint {
+    margin: 4px 0 0;
+  }
+
+  &--paused {
+    border-color: var(--rm-border);
+    background: var(--rm-sand);
+  }
+}
+
+.status__btn {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
 // ---------- Foto ----------
 .photo-grid {
   display: grid;

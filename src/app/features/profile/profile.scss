@@ -141,6 +141,27 @@
   }
 }
 
+.house__info {
+  min-width: 0;
+}
+
+.paused {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--rm-sand);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--rm-hazel);
+}
+
+.house__edit {
+  height: 44px;
+  font-size: 15px;
+  text-decoration: none;
+}
+
 // ---------- Coinquilini e inviti ----------
 .members {
   list-style: none;

@@ -40,6 +40,17 @@
   justify-content: center;
 }
 
+.paused-note {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--rm-sand);
+
+  a {
+    color: var(--rm-terracotta);
+    font-weight: 800;
+  }
+}
+
 .context {
   margin: 0 20px 8px;
   font-size: 14px;

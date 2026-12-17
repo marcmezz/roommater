@@ -24,6 +24,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/house/create-house').then((m) => m.CreateHouse),
   },
   {
+    path: 'casa/:id/modifica',
+    canActivate: [authGuard, profileCompleteGuard, offererGuard],
+    loadComponent: () => import('./features/house/create-house').then((m) => m.CreateHouse),
+  },
+  {
     path: 'match',
     canActivate: [authGuard, profileCompleteGuard],
     loadComponent: () => import('./features/matches/matches').then((m) => m.Matches),

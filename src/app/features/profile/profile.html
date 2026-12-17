@@ -109,11 +109,15 @@
                 @if (house.photos.length > 0) {
                   <img [src]="house.photos[0]" alt="" />
                 }
-                <div>
+                <div class="house__info">
                   <strong>{{ house.title }}</strong>
                   <p class="muted">{{ house.rent_monthly }} € / mese · {{ house.photos.length }} foto</p>
+                  @if (!house.is_active) {
+                    <span class="paused">Annuncio in pausa</span>
+                  }
                 </div>
               </div>
+              <a class="rm-btn rm-btn--ghost house__edit" [routerLink]="['/casa', house.id, 'modifica']">Modifica la casa</a>
 
               <div>
                 <h3 class="sub-title">Chi ci vive</h3>

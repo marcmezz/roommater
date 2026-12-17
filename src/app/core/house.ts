@@ -44,6 +44,9 @@ export interface NewHouse {
   rules: HouseRules;
 }
 
+/** Una foto nel modulo: già caricata (url) oppure nuova (file da caricare) */
+export type PhotoItem = { kind: 'existing'; url: string } | { kind: 'new'; file: File };
+
 /** Un coinquilino, per gli elenchi */
 export interface HouseMember {
   id: string;
@@ -72,6 +75,60 @@ export class HouseService {
 
     // togliamo il campo di servizio della join
     return (data ?? []).map(({ house_members: _members, ...house }) => house as House);
+  }
+
+  /** Una casa di cui faccio parte (null se non esiste o non è mia) */
+  async get(houseId: string): Promise<House | null> {
+    const { data, error } = await this.supabase
+      .from('houses')
+      .select('*')
+      .eq('id', houseId)
+      .maybeSingle<House>();
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Salva le modifiche alla casa. Le foto arrivano nell'ordine finale:
+   * quelle nuove vengono caricate, quelle tolte vengono cancellate dallo Storage.
+   */
+  async update(houseId: string, input: NewHouse & { isActive: boolean }, photos: PhotoItem[]): Promise<House> {
+    const before = await this.get(houseId);
+    if (!before) throw new Error('Casa non trovata');
+
+    const urls = await Promise.all(
+      photos.map((p) => (p.kind === 'existing' ? Promise.resolve(p.url) : this.uploadPhoto(houseId, p.file))),
+    );
+
+    const { data, error } = await this.supabase
+      .from('houses')
+      .update({
+        title: input.title,
+        description: input.description,
+        zone_id: input.zoneId,
+        address_hint: input.addressHint,
+        rent_monthly: input.rentMonthly,
+        bills_included: input.billsIncluded,
+        room_type: input.roomType,
+        available_from: input.availableFrom,
+        shared_dinners: input.sharedDinners,
+        house_rules: input.rules,
+        photos: urls,
+        is_active: input.isActive,
+      })
+      .eq('id', houseId)
+      .select('*')
+      .single<House>();
+    if (error) throw error;
+
+    // Foto tolte: le cancelliamo (se fallisce, pazienza: restano solo file orfani)
+    const removed = before.photos
+      .filter((url) => !urls.includes(url))
+      .map((url) => url.split(`/${PHOTOS_BUCKET}/`)[1])
+      .filter((path): path is string => !!path);
+    if (removed.length > 0) await this.supabase.storage.from(PHOTOS_BUCKET).remove(removed);
+
+    return data;
   }
 
   /** I coinquilini di una casa, in ordine di arrivo */
