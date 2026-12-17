@@ -401,6 +401,13 @@
   text-decoration: underline;
 }
 
+.match__notify {
+  color: var(--rm-surface);
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
 @keyframes pop {
   from {
     transform: scale(0.85);

@@ -5,6 +5,7 @@ import { ageFrom, FeedCard, FeedService, HouseCard, SeekerCard, SwipeDirection }
 import { House, HouseService } from '../../core/house';
 import { InviteService } from '../../core/invites';
 import { ProfileService } from '../../core/profile';
+import { PushService } from '../../core/push';
 import { Avatar, avatarColor } from '../../shared/avatar';
 import { BottomNav } from '../../shared/bottom-nav';
 import { Swipeable } from './swipeable';
@@ -20,6 +21,7 @@ export class Discover implements OnInit {
   private feed = inject(FeedService);
   private houses = inject(HouseService);
   private invites = inject(InviteService);
+  readonly push = inject(PushService);
   private router = inject(Router);
 
   private swipeable = viewChild(Swipeable);

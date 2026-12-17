@@ -5,6 +5,7 @@ import { AuthService } from '../../core/auth';
 import { House, HouseMember, HouseService } from '../../core/house';
 import { InviteService } from '../../core/invites';
 import { Habits, ProfileService, Zone } from '../../core/profile';
+import { PushService } from '../../core/push';
 import { Avatar } from '../../shared/avatar';
 import { BottomNav } from '../../shared/bottom-nav';
 import { HabitsPicker } from '../../shared/habits-picker';
@@ -24,6 +25,8 @@ export class ProfilePage implements OnInit {
   private houses = inject(HouseService);
   private invites = inject(InviteService);
   private auth = inject(AuthService);
+  readonly push = inject(PushService);
+  readonly pushBusy = signal(false);
   private router = inject(Router);
   private fb = inject(NonNullableFormBuilder);
 
@@ -186,7 +189,25 @@ export class ProfilePage implements OnInit {
     }
   }
 
+  async togglePush() {
+    this.pushBusy.set(true);
+    this.error.set(null);
+    try {
+      if (this.push.status() === 'on') await this.push.disable();
+      else await this.push.enable();
+    } catch {
+      this.error.set(
+        this.push.status() === 'denied'
+          ? 'Hai bloccato le notifiche: riattivale dalle impostazioni del browser.'
+          : 'Non sono riuscito ad attivare le notifiche. Riprova.',
+      );
+    } finally {
+      this.pushBusy.set(false);
+    }
+  }
+
   async logout() {
+    await this.push.forgetDevice().catch(() => undefined);
     await this.auth.signOut();
     this.router.navigateByUrl('/login');
   }

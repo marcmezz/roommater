@@ -221,6 +221,27 @@
   font-size: 13px;
 }
 
+// ---------- Notifiche ----------
+.notify-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.notify-on {
+  margin: 0;
+  font-weight: 800;
+  color: #3F5634;
+}
+
+.notify-btn {
+  align-self: flex-start;
+  height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+
 // ---------- Salvataggio ----------
 .save-bar {
   padding: 10px 16px;

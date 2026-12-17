@@ -197,6 +197,9 @@
       <p>Tu e {{ m.names }} vi piacete. Scrivetevi per conoscervi meglio!</p>
       <a class="rm-btn match__btn" [routerLink]="['/chat', m.id]">Scrivi ora</a>
       <button type="button" class="match__later" (click)="closeMatch()">Continua a scoprire</button>
+      @if (push.status() === 'off' || push.status() === 'install-ios') {
+        <a routerLink="/profilo" class="match__notify">Attiva le notifiche per non perderti i prossimi</a>
+      }
     </div>
   </div>
 }
