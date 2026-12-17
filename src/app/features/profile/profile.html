@@ -1,0 +1,141 @@
+<main class="page">
+  <div class="scroll">
+    <header class="topbar">
+      <h1>Il tuo profilo</h1>
+      <button type="button" class="rm-btn rm-btn--ghost logout" (click)="logout()">Esci</button>
+    </header>
+
+    @if (profiles.profile(); as me) {
+      <!-- ================= FOTO ================= -->
+      <section class="hero">
+        <div class="hero__avatar" [class.hero__avatar--busy]="uploading()">
+          <app-avatar [name]="me.display_name" [url]="me.avatar_url" [size]="112" [decorative]="false" />
+        </div>
+        <label class="rm-btn rm-btn--ghost photo-btn">
+          {{ uploading() ? 'Carico…' : me.avatar_url ? 'Cambia foto' : 'Aggiungi una foto' }}
+          <input type="file" accept="image/*" class="visually-hidden" [disabled]="uploading()" (change)="onAvatarSelected($event)" />
+        </label>
+        <p class="muted hero__email">{{ email() }} · {{ isSeeker() ? 'Cerco una stanza' : 'Offro una stanza' }}</p>
+        @if (!me.avatar_url) {
+          <p class="hero__tip">I profili con la foto ricevono molti più "Busso!".</p>
+        }
+      </section>
+
+      <!-- ================= SU DI TE ================= -->
+      <form class="block fields" [formGroup]="form" (ngSubmit)="save()">
+        <h2 class="section-title">Su di te</h2>
+
+        <label class="field">
+          <span>Nome</span>
+          <input type="text" formControlName="displayName" autocomplete="given-name" />
+          @if (form.controls.displayName.touched && form.controls.displayName.invalid) {
+            <small class="hint">Scrivi almeno 2 lettere</small>
+          }
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>Data di nascita</span>
+            <input type="date" formControlName="birthDate" />
+          </label>
+          <label class="field">
+            <span>Cosa fai</span>
+            <input type="text" formControlName="occupation" placeholder="Es. studente" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Due righe su di te</span>
+          <textarea formControlName="bio" rows="4" maxlength="500"></textarea>
+          <small class="counter">{{ form.controls.bio.value.length }}/500</small>
+        </label>
+        <button type="submit" hidden></button>
+      </form>
+
+      <!-- ================= INTERESSI E ABITUDINI ================= -->
+      <section class="block">
+        <h2 class="section-title">Interessi <span class="muted">({{ interests().length }}/8)</span></h2>
+        <app-interests-picker [(value)]="interests" [max]="8" />
+      </section>
+
+      <section class="block">
+        <h2 class="section-title">Abitudini</h2>
+        <app-habits-picker [(value)]="habits" />
+      </section>
+
+      <!-- ================= COSA CERCHI / LA TUA CASA ================= -->
+      @if (isSeeker()) {
+        <section class="block fields" [formGroup]="form">
+          <h2 class="section-title">Cosa cerchi</h2>
+          <p class="block__hint">Non vedi case? Prova ad allargare budget o quartieri.</p>
+
+          <div class="field-row">
+            <label class="field">
+              <span>Budget massimo</span>
+              <div class="money">
+                <input type="number" inputmode="numeric" min="100" max="3000" step="10" formControlName="budgetMax" />
+                <span aria-hidden="true">€</span>
+              </div>
+            </label>
+            <label class="field">
+              <span>Da quando</span>
+              <input type="date" formControlName="moveInFrom" />
+            </label>
+          </div>
+          @if (form.controls.budgetMax.invalid) {
+            <small class="hint">Inserisci un importo tra 100 e 3000 €</small>
+          }
+
+          <div>
+            <h3 class="sub-title">Quartieri <span class="muted">(nessuno = tutta Torino)</span></h3>
+            @if (loading()) {
+              <p class="muted">Carico i quartieri…</p>
+            } @else {
+              <app-zones-picker [zones]="zones()" [(value)]="selectedZones" />
+            }
+          </div>
+        </section>
+      } @else {
+        <section class="block">
+          <h2 class="section-title">La tua casa</h2>
+          @if (loading()) {
+            <p class="muted">Un attimo…</p>
+          } @else if (myHouses().length === 0) {
+            <p class="block__hint">Non hai ancora presentato la tua casa.</p>
+            <a routerLink="/casa/nuova" class="rm-btn rm-btn--primary house-cta">Crea la tua casa</a>
+          } @else {
+            @for (house of myHouses(); track house.id) {
+              <div class="house">
+                @if (house.photos.length > 0) {
+                  <img [src]="house.photos[0]" alt="" />
+                }
+                <div>
+                  <strong>{{ house.title }}</strong>
+                  <p class="muted">{{ house.rent_monthly }} € / mese · {{ house.photos.length }} foto</p>
+                </div>
+              </div>
+            }
+          }
+        </section>
+      }
+
+      @if (error()) {
+        <p class="error-box" role="alert">{{ error() }}</p>
+      }
+    }
+  </div>
+
+  <div class="save-bar">
+    <button type="button" class="rm-btn rm-btn--primary save" [class.save--done]="saved()" [disabled]="saving() || loading()" (click)="save()">
+      @if (saving()) {
+        Salvo…
+      } @else if (saved()) {
+        Profilo aggiornato ✓
+      } @else {
+        Salva le modifiche
+      }
+    </button>
+  </div>
+
+  <app-bottom-nav />
+</main>

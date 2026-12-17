@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { AuthService } from './auth';
+import { resizeImage } from './images';
 import { SupabaseService } from './supabase';
 
 export type RoomType = 'singola' | 'doppia';
@@ -120,31 +121,4 @@ export class HouseService {
 
     return this.supabase.storage.from(PHOTOS_BUCKET).getPublicUrl(path).data.publicUrl;
   }
-}
-
-/**
- * Rimpicciolisce una foto prima del caricamento: le foto dei telefoni pesano
- * 5-10 MB, così diventano circa 300 KB senza differenze visibili nelle card.
- */
-export async function resizeImage(file: File, maxSide: number, quality: number): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-  const width = Math.round(bitmap.width * scale);
-  const height = Math.round(bitmap.height * scale);
-
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas non disponibile');
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-
-  return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Conversione immagine fallita'))),
-      'image/jpeg',
-      quality,
-    ),
-  );
 }

@@ -24,6 +24,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/matches/matches').then((m) => m.Matches),
   },
   {
+    path: 'profilo',
+    canActivate: [authGuard, profileCompleteGuard],
+    loadComponent: () => import('./features/profile/profile').then((m) => m.ProfilePage),
+  },
+  {
     path: 'chat/:id',
     canActivate: [authGuard, profileCompleteGuard],
     loadComponent: () => import('./features/chat/chat').then((m) => m.Chat),

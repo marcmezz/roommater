@@ -14,6 +14,7 @@ export interface Message {
 export interface Participant {
   id: string;
   display_name: string;
+  avatar_url: string | null;
 }
 
 /** Un match visto dall'utente loggato */
@@ -47,7 +48,7 @@ export class MatchesService {
   async list(): Promise<MatchSummary[]> {
     const { data, error } = await this.supabase
       .from('matches')
-      .select('id, created_at, house_id, houses(id, title, photos), seeker:profiles!matches_seeker_id_fkey(id, display_name)')
+      .select('id, created_at, house_id, houses(id, title, photos), seeker:profiles!matches_seeker_id_fkey(id, display_name, avatar_url)')
       .order('created_at', { ascending: false })
       .returns<MatchRow[]>();
     if (error) throw error;
@@ -68,7 +69,7 @@ export class MatchesService {
   async get(matchId: string): Promise<MatchSummary | null> {
     const { data, error } = await this.supabase
       .from('matches')
-      .select('id, created_at, house_id, houses(id, title, photos), seeker:profiles!matches_seeker_id_fkey(id, display_name)')
+      .select('id, created_at, house_id, houses(id, title, photos), seeker:profiles!matches_seeker_id_fkey(id, display_name, avatar_url)')
       .eq('id', matchId)
       .maybeSingle<MatchRow>();
     if (error) throw error;
@@ -124,7 +125,7 @@ export class MatchesService {
 
   private toSummary(row: MatchRow, housemates: Participant[], lastMessage: Message | null): MatchSummary {
     const me = this.auth.user()?.id;
-    const seeker = row.seeker ?? { id: '', display_name: 'Utente' };
+    const seeker = row.seeker ?? { id: '', display_name: 'Utente', avatar_url: null };
     const iAmSeeker = seeker.id === me;
     const others = iAmSeeker ? housemates : [seeker];
     return {
@@ -142,7 +143,7 @@ export class MatchesService {
   private async housematesOf(houseIds: string[]): Promise<Map<string, Participant[]>> {
     const { data, error } = await this.supabase
       .from('house_members')
-      .select('house_id, profiles(id, display_name)')
+      .select('house_id, profiles(id, display_name, avatar_url)')
       .in('house_id', [...new Set(houseIds)])
       .returns<{ house_id: string; profiles: Participant | null }[]>();
     if (error) throw error;

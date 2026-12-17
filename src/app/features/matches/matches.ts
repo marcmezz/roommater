@@ -1,11 +1,12 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatchesService, MatchSummary } from '../../core/matches';
+import { Avatar } from '../../shared/avatar';
 import { BottomNav } from '../../shared/bottom-nav';
 
 @Component({
   selector: 'app-matches',
-  imports: [RouterLink, BottomNav],
+  imports: [RouterLink, BottomNav, Avatar],
   template: `
     <main class="page">
       <header class="topbar"><h1>I tuoi match</h1></header>
@@ -28,8 +29,10 @@ import { BottomNav } from '../../shared/bottom-nav';
                 <a class="row" [routerLink]="['/chat', m.id]">
                   @if (m.iAmSeeker && m.house.photos.length > 0) {
                     <img class="thumb" [src]="m.house.photos[0]" alt="" />
+                  } @else if (!m.iAmSeeker) {
+                    <app-avatar class="thumb-avatar" [name]="m.seeker.display_name" [url]="m.seeker.avatar_url" [size]="60" />
                   } @else {
-                    <span class="thumb thumb--initial" aria-hidden="true">{{ m.title.charAt(0) }}</span>
+                    <app-avatar class="thumb-avatar" [name]="m.title" [url]="m.housemates[0]?.avatar_url ?? null" [size]="60" />
                   }
                   <span class="row__text">
                     <strong>{{ m.title }}</strong>
@@ -60,10 +63,7 @@ import { BottomNav } from '../../shared/bottom-nav';
       box-shadow: 0 4px 14px rgba(91, 58, 35, 0.08);
     }
     .thumb { width: 60px; height: 60px; flex-shrink: 0; border-radius: 16px; object-fit: cover; }
-    .thumb--initial {
-      display: flex; align-items: center; justify-content: center; background: #E9B98F;
-      font-family: var(--rm-font-title); font-weight: 700; font-size: 28px;
-    }
+    .thumb-avatar { flex-shrink: 0; }
     .row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .row__text strong { font-size: 16px; font-weight: 800; }
     .row__house, .row__last { font-size: 14px; color: var(--rm-hazel); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

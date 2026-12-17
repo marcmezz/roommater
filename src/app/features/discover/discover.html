@@ -7,11 +7,6 @@
       </svg>
       <span>Roommater</span>
     </div>
-    <button type="button" class="icon-btn" aria-label="Esci" (click)="logout()">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 16l-4-4 4-4" /><path d="M6 12h10" />
-      </svg>
-    </button>
   </header>
 
   @if (!isSeeker() && myHouse()) {
@@ -35,9 +30,14 @@
       <div class="state">
         <h2>Per ora hai visto tutto</h2>
         <p class="lead">
-          {{ isSeeker() ? 'Nuove case arrivano ogni giorno. Ripassa più tardi!' : 'Nuovi candidati arrivano ogni giorno. Ripassa più tardi!' }}
+          {{ isSeeker() ? 'Nuove case arrivano ogni giorno. Intanto puoi allargare budget o quartieri.' : 'Nuovi candidati arrivano ogni giorno. Ripassa più tardi!' }}
         </p>
-        <button type="button" class="rm-btn rm-btn--ghost" (click)="load()">Riprova</button>
+        <div class="state__actions">
+          @if (isSeeker()) {
+            <a routerLink="/profilo" class="rm-btn rm-btn--primary">Allarga i filtri</a>
+          }
+          <button type="button" class="rm-btn rm-btn--ghost" (click)="load()">Riprova</button>
+        </div>
       </div>
     } @else {
       @if (next(); as card) {
@@ -111,7 +111,7 @@
         <div class="mates">
           <div class="avatars">
             @for (mate of card.housemates; track mate.id) {
-              <span class="avatar" [style.background]="avatarColor(mate.display_name)">{{ mate.display_name.charAt(0) }}</span>
+              <app-avatar [name]="mate.display_name" [url]="mate.avatar_url" [size]="36" />
             }
           </div>
           <p>
@@ -141,7 +141,11 @@
   } @else {
     <!-- Card di un cercatore (la vede la casa) -->
     <div class="hero" [style.background]="avatarColor(card.seeker.display_name)">
-      <span class="hero__initial" aria-hidden="true">{{ card.seeker.display_name.charAt(0) }}</span>
+      @if (card.seeker.avatar_url) {
+        <img class="hero__photo" [src]="card.seeker.avatar_url" [alt]="'Foto di ' + card.seeker.display_name" draggable="false" />
+      } @else {
+        <span class="hero__initial" aria-hidden="true">{{ card.seeker.display_name.charAt(0) }}</span>
+      }
       <span class="badge">Affinità {{ card.affinity }}%</span>
     </div>
 

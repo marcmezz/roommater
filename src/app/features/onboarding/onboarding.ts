@@ -8,13 +8,11 @@ import {
 } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Habits, ProfileService, UserRole, Zone } from '../../core/profile';
+import { HabitsPicker } from '../../shared/habits-picker';
+import { InterestsPicker } from '../../shared/interests-picker';
+import { ZonesPicker } from '../../shared/zones-picker';
 
 type StepId = 'role' | 'about' | 'lifestyle' | 'search';
-
-const INTEREST_OPTIONS = [
-  'Cucina', 'Sport', 'Serie TV', 'Musica', 'Viaggi', 'Lettura', 'Videogiochi', 'Cinema',
-  'Arte', 'Escursioni', 'Palestra', 'Feste', 'Giochi da tavolo', 'Fotografia', 'Yoga', 'Tennis',
-];
 
 /** Roommater è solo per maggiorenni */
 function adultValidator(control: AbstractControl<string>): ValidationErrors | null {
@@ -34,7 +32,7 @@ function adultValidator(control: AbstractControl<string>): ValidationErrors | nu
 
 @Component({
   selector: 'app-onboarding',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, InterestsPicker, HabitsPicker, ZonesPicker],
   templateUrl: './onboarding.html',
   styleUrl: './onboarding.scss',
 })
@@ -43,30 +41,7 @@ export class Onboarding implements OnInit {
   private router = inject(Router);
   private fb = inject(NonNullableFormBuilder);
 
-  readonly interestOptions = INTEREST_OPTIONS;
   readonly maxInterests = 8;
-
-  readonly puliziaOptions = [
-    { value: 1, label: 'Zen' },
-    { value: 2, label: 'Easy' },
-    { value: 3, label: 'Medio' },
-    { value: 4, label: 'Preciso' },
-    { value: 5, label: 'Maniaco' },
-  ] as const;
-  readonly orariOptions = [
-    { value: 'mattiniero', label: 'Mattiniero' },
-    { value: 'flessibile', label: 'Flessibile' },
-    { value: 'notturno', label: 'Nottambulo' },
-  ] as const;
-  readonly ospitiOptions = [
-    { value: 'raramente', label: 'Raramente' },
-    { value: 'a volte', label: 'A volte' },
-    { value: 'spesso', label: 'Spesso' },
-  ] as const;
-  readonly yesNoOptions = [
-    { value: false, label: 'No' },
-    { value: true, label: 'Sì' },
-  ] as const;
 
   // ---------- Navigazione tra i passi ----------
   readonly role = signal<UserRole | null>(null);
@@ -88,7 +63,6 @@ export class Onboarding implements OnInit {
 
   // ---------- Passo 3: interessi e abitudini ----------
   readonly interests = signal<string[]>([]);
-  readonly customInterest = signal('');
   readonly habits = signal<Habits>({
     pulizia: 3,
     orari: 'flessibile',
@@ -96,9 +70,6 @@ export class Onboarding implements OnInit {
     animali: false,
     ospiti: 'a volte',
   });
-  readonly customInterests = computed(() =>
-    this.interests().filter((i) => !INTEREST_OPTIONS.includes(i)),
-  );
 
   // ---------- Passo 4: dove e quanto (solo cercatori) ----------
   readonly zones = signal<Zone[]>([]);
@@ -122,42 +93,6 @@ export class Onboarding implements OnInit {
 
   chooseRole(role: UserRole) {
     this.role.set(role);
-  }
-
-  isInterestSelected(interest: string): boolean {
-    return this.interests().includes(interest);
-  }
-
-  toggleInterest(interest: string) {
-    this.interests.update((list) => {
-      if (list.includes(interest)) return list.filter((i) => i !== interest);
-      return list.length < this.maxInterests ? [...list, interest] : list;
-    });
-  }
-
-  addCustomInterest() {
-    const value = this.customInterest().trim();
-    if (!value) return;
-    const formatted = value.charAt(0).toUpperCase() + value.slice(1);
-    const exists = this.interests().some((i) => i.toLowerCase() === formatted.toLowerCase());
-    if (!exists && this.interests().length < this.maxInterests) {
-      this.interests.update((list) => [...list, formatted]);
-    }
-    this.customInterest.set('');
-  }
-
-  setHabit<K extends keyof Habits>(key: K, value: Habits[K]) {
-    this.habits.update((h) => ({ ...h, [key]: value }));
-  }
-
-  isZoneSelected(id: number): boolean {
-    return this.selectedZones().includes(id);
-  }
-
-  toggleZone(id: number) {
-    this.selectedZones.update((list) =>
-      list.includes(id) ? list.filter((z) => z !== id) : [...list, id],
-    );
   }
 
   canContinue(): boolean {

@@ -85,75 +85,14 @@
         <p class="lead">È qui che nasce la compatibilità.</p>
 
         <h2 class="section-title">I tuoi interessi <span class="muted">({{ interests().length }}/{{ maxInterests }})</span></h2>
-        <div class="chips">
-          @for (interest of interestOptions; track interest) {
-            <button type="button" class="chip" [class.chip--active]="isInterestSelected(interest)" [attr.aria-pressed]="isInterestSelected(interest)" (click)="toggleInterest(interest)">
-              {{ interest }}
-            </button>
-          }
-          @for (interest of customInterests(); track interest) {
-            <button type="button" class="chip chip--active" aria-pressed="true" (click)="toggleInterest(interest)">
-              {{ interest }} ✕
-            </button>
-          }
-        </div>
-        <div class="add-interest">
-          <label class="visually-hidden" for="custom-interest">Aggiungi un interesse</label>
-          <input id="custom-interest" type="text" maxlength="30" placeholder="Altro? Es. tip tap" [value]="customInterest()" (input)="customInterest.set($any($event.target).value)" (keydown.enter)="$event.preventDefault(); addCustomInterest()" />
-          <button type="button" class="rm-btn rm-btn--ghost add-btn" (click)="addCustomInterest()" [disabled]="!customInterest().trim() || interests().length >= maxInterests">Aggiungi</button>
-        </div>
-
+        <app-interests-picker [(value)]="interests" [max]="maxInterests" />
         @if (interests().length === 0) {
           <small class="hint">Scegline almeno uno per continuare</small>
         }
 
         <h2 class="section-title">Le tue abitudini</h2>
 
-        <fieldset class="choice">
-          <legend>Ordine e pulizia</legend>
-          <div class="segmented segmented--five">
-            @for (option of puliziaOptions; track option.value) {
-              <button type="button" [class.active]="habits().pulizia === option.value" [attr.aria-pressed]="habits().pulizia === option.value" (click)="setHabit('pulizia', option.value)">{{ option.label }}</button>
-            }
-          </div>
-        </fieldset>
-
-        <fieldset class="choice">
-          <legend>I tuoi orari</legend>
-          <div class="segmented">
-            @for (option of orariOptions; track option.value) {
-              <button type="button" [class.active]="habits().orari === option.value" [attr.aria-pressed]="habits().orari === option.value" (click)="setHabit('orari', option.value)">{{ option.label }}</button>
-            }
-          </div>
-        </fieldset>
-
-        <fieldset class="choice">
-          <legend>Ospiti in casa</legend>
-          <div class="segmented">
-            @for (option of ospitiOptions; track option.value) {
-              <button type="button" [class.active]="habits().ospiti === option.value" [attr.aria-pressed]="habits().ospiti === option.value" (click)="setHabit('ospiti', option.value)">{{ option.label }}</button>
-            }
-          </div>
-        </fieldset>
-
-        <div class="choice-row">
-          <fieldset class="choice">
-            <legend>Fumi?</legend>
-            <div class="segmented">
-              @for (option of yesNoOptions; track option.label) {
-                <button type="button" [class.active]="habits().fumo === option.value" [attr.aria-pressed]="habits().fumo === option.value" (click)="setHabit('fumo', option.value)">{{ option.label }}</button>
-              }
-            </div>
-          </fieldset>
-          <fieldset class="choice">
-            <legend>Hai animali?</legend>
-            <div class="segmented">
-              @for (option of yesNoOptions; track option.label) {
-                <button type="button" [class.active]="habits().animali === option.value" [attr.aria-pressed]="habits().animali === option.value" (click)="setHabit('animali', option.value)">{{ option.label }}</button>
-              }
-            </div>
-          </fieldset>
-        </div>
+        <app-habits-picker [(value)]="habits" />
       }
 
       <!-- ================= PASSO 4: DOVE E QUANTO ================= -->
@@ -162,13 +101,7 @@
         <p class="lead">Ti mostriamo solo le case che fanno per te.</p>
 
         <h2 class="section-title">Quartieri <span class="muted">(nessuno = tutta Torino)</span></h2>
-        <div class="chips">
-          @for (zone of zones(); track zone.id) {
-            <button type="button" class="chip" [class.chip--active]="isZoneSelected(zone.id)" [attr.aria-pressed]="isZoneSelected(zone.id)" (click)="toggleZone(zone.id)">
-              {{ zone.name }}
-            </button>
-          }
-        </div>
+        <app-zones-picker [zones]="zones()" [(value)]="selectedZones" />
 
         <form class="fields" [formGroup]="search" (ngSubmit)="next()">
           <label class="field">

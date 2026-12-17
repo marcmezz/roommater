@@ -1,18 +1,16 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../core/auth';
+import { RouterLink } from '@angular/router';
 import { ageFrom, FeedCard, FeedService, HouseCard, SeekerCard, SwipeDirection } from '../../core/feed';
 import { House, HouseService } from '../../core/house';
 import { ProfileService } from '../../core/profile';
+import { Avatar, avatarColor } from '../../shared/avatar';
 import { BottomNav } from '../../shared/bottom-nav';
 import { Swipeable } from './swipeable';
 
-const AVATAR_COLORS = ['#E9B98F', '#B9C9A6', '#E8C4A6', '#D9B8C4', '#C9C1A6', '#F2C59B'];
-
 @Component({
   selector: 'app-discover',
-  imports: [RouterLink, NgTemplateOutlet, Swipeable, BottomNav],
+  imports: [RouterLink, NgTemplateOutlet, Swipeable, BottomNav, Avatar],
   templateUrl: './discover.html',
   styleUrl: './discover.scss',
 })
@@ -20,8 +18,6 @@ export class Discover implements OnInit {
   readonly profiles = inject(ProfileService);
   private feed = inject(FeedService);
   private houses = inject(HouseService);
-  private auth = inject(AuthService);
-  private router = inject(Router);
 
   private swipeable = viewChild(Swipeable);
 
@@ -116,11 +112,7 @@ export class Discover implements OnInit {
     return card.kind === 'house' ? card.house.id : card.seeker.id;
   }
 
-  avatarColor(name: string): string {
-    let hash = 0;
-    for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-    return AVATAR_COLORS[hash % AVATAR_COLORS.length];
-  }
+  readonly avatarColor = avatarColor;
 
   isShared(interest: string, shared: string[]): boolean {
     return shared.some((s) => s.toLowerCase() === interest.toLowerCase());
@@ -159,10 +151,5 @@ export class Discover implements OnInit {
 
   closeMatch() {
     this.match.set(null);
-  }
-
-  async logout() {
-    await this.auth.signOut();
-    this.router.navigateByUrl('/login');
   }
 }

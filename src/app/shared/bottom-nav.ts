@@ -18,12 +18,18 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         </svg>
         Match
       </a>
+      <a routerLink="/profilo" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+        </svg>
+        Profilo
+      </a>
     </nav>
   `,
   styles: `
     .nav {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       border-top: 1px solid #EBDCCB;
       background: var(--rm-surface);
       padding: 6px 6px calc(10px + env(safe-area-inset-bottom));

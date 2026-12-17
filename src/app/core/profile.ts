@@ -1,5 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { AuthService } from './auth';
+import { resizeImage } from './images';
 import { SupabaseService } from './supabase';
 
 export type UserRole = 'seeker' | 'offerer';
@@ -50,6 +51,21 @@ export interface OnboardingData {
   moveInFrom: string | null;
   zoneIds: number[];
 }
+
+/** I campi modificabili dalla pagina Profilo */
+export interface ProfileUpdate {
+  displayName: string;
+  birthDate: string | null;
+  occupation: string | null;
+  bio: string | null;
+  interests: string[];
+  habits: Habits;
+  budgetMax: number | null;
+  moveInFrom: string | null;
+  zoneIds: number[];
+}
+
+const AVATARS_BUCKET = 'avatars';
 
 @Injectable({ providedIn: 'root' })
 export class ProfileService {
@@ -119,21 +135,98 @@ export class ProfileService {
       .single<Profile>();
     if (error) throw error;
 
-    // Zone di ricerca: le sostituiamo in blocco
-    const { error: deleteError } = await this.supabase
-      .from('seeker_zones')
-      .delete()
-      .eq('profile_id', user.id);
-    if (deleteError) throw deleteError;
-
-    if (isSeeker && input.zoneIds.length > 0) {
-      const { error: zonesError } = await this.supabase
-        .from('seeker_zones')
-        .insert(input.zoneIds.map((zoneId) => ({ profile_id: user.id, zone_id: zoneId })));
-      if (zonesError) throw zonesError;
-    }
+    await this.saveZones(user.id, isSeeker ? input.zoneIds : []);
 
     this.profile.set(data);
     this.loadedFor = user.id;
+  }
+
+  /** I quartieri in cui cerca l'utente loggato */
+  async myZoneIds(): Promise<number[]> {
+    const user = this.auth.user();
+    if (!user) return [];
+    const { data, error } = await this.supabase
+      .from('seeker_zones')
+      .select('zone_id')
+      .eq('profile_id', user.id);
+    if (error) throw error;
+    return (data ?? []).map((row: { zone_id: number }) => row.zone_id);
+  }
+
+  /** Salva le modifiche fatte dalla pagina Profilo */
+  async update(input: ProfileUpdate): Promise<void> {
+    const user = this.auth.user();
+    const current = this.profile();
+    if (!user || !current) throw new Error('Utente non autenticato');
+
+    const isSeeker = current.role === 'seeker';
+    const { data, error } = await this.supabase
+      .from('profiles')
+      .update({
+        display_name: input.displayName,
+        birth_date: input.birthDate,
+        occupation: input.occupation,
+        bio: input.bio,
+        interests: input.interests,
+        habits: input.habits,
+        budget_max: isSeeker ? input.budgetMax : null,
+        move_in_from: isSeeker ? input.moveInFrom : null,
+      })
+      .eq('id', user.id)
+      .select('*')
+      .single<Profile>();
+    if (error) throw error;
+
+    if (isSeeker) await this.saveZones(user.id, input.zoneIds);
+    this.profile.set(data);
+  }
+
+  /**
+   * Carica una nuova foto profilo (rimpicciolita) e cancella la vecchia.
+   * Il percorso avatars/<id utente>/... è l'unico permesso dalle regole dello Storage.
+   */
+  async uploadAvatar(file: File): Promise<void> {
+    const user = this.auth.user();
+    const current = this.profile();
+    if (!user || !current) throw new Error('Utente non autenticato');
+
+    const image = await resizeImage(file, 800, 0.85);
+    const path = `${user.id}/${crypto.randomUUID()}.jpg`;
+
+    const { error: uploadError } = await this.supabase.storage
+      .from(AVATARS_BUCKET)
+      .upload(path, image, { contentType: 'image/jpeg', upsert: false });
+    if (uploadError) throw uploadError;
+
+    const url = this.supabase.storage.from(AVATARS_BUCKET).getPublicUrl(path).data.publicUrl;
+
+    const { data, error } = await this.supabase
+      .from('profiles')
+      .update({ avatar_url: url })
+      .eq('id', user.id)
+      .select('*')
+      .single<Profile>();
+    if (error) throw error;
+
+    // La vecchia foto non serve più: se la cancellazione fallisce, pazienza
+    const oldPath = current.avatar_url?.split(`/${AVATARS_BUCKET}/`)[1];
+    if (oldPath) await this.supabase.storage.from(AVATARS_BUCKET).remove([oldPath]);
+
+    this.profile.set(data);
+  }
+
+  /** Sostituisce in blocco le zone di ricerca */
+  private async saveZones(userId: string, zoneIds: number[]): Promise<void> {
+    const { error: deleteError } = await this.supabase
+      .from('seeker_zones')
+      .delete()
+      .eq('profile_id', userId);
+    if (deleteError) throw deleteError;
+
+    if (zoneIds.length === 0) return;
+    const { error } = await this.supabase
+      .from('seeker_zones')
+      .insert(zoneIds.map((zoneId) => ({ profile_id: userId, zone_id: zoneId })));
+    if (error) throw error;
   }
 }

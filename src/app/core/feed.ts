@@ -10,6 +10,7 @@ export type SwipeDirection = 'like' | 'pass';
 export interface Housemate {
   id: string;
   display_name: string;
+  avatar_url: string | null;
   birth_date: string | null;
   occupation: string | null;
   interests: string[];
@@ -115,7 +116,7 @@ export class FeedService {
   private async housematesOf(houseIds: string[]): Promise<Map<string, Housemate[]>> {
     const { data, error } = await this.supabase
       .from('house_members')
-      .select('house_id, profiles(id, display_name, birth_date, occupation, interests, habits)')
+      .select('house_id, profiles(id, display_name, avatar_url, birth_date, occupation, interests, habits)')
       .in('house_id', houseIds)
       .returns<{ house_id: string; profiles: Housemate | null }[]>();
     if (error) throw error;
@@ -143,6 +144,7 @@ function toHousemate(p: Profile): Housemate {
   return {
     id: p.id,
     display_name: p.display_name,
+    avatar_url: p.avatar_url,
     birth_date: p.birth_date,
     occupation: p.occupation,
     interests: p.interests,
