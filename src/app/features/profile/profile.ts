@@ -195,11 +195,13 @@ export class ProfilePage implements OnInit {
     try {
       if (this.push.status() === 'on') await this.push.disable();
       else await this.push.enable();
-    } catch {
+    } catch (err) {
+      console.error('Notifiche push:', err);
+      const detail = err instanceof Error ? err.message : ((err as { message?: string })?.message ?? String(err));
       this.error.set(
         this.push.status() === 'denied'
           ? 'Hai bloccato le notifiche: riattivale dalle impostazioni del browser.'
-          : 'Non sono riuscito ad attivare le notifiche. Riprova.',
+          : `Non sono riuscito ad attivare le notifiche: ${detail}`,
       );
     } finally {
       this.pushBusy.set(false);

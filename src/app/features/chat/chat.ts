@@ -2,6 +2,7 @@ import { Component, computed, ElementRef, inject, OnDestroy, OnInit, signal, vie
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth';
 import { MatchesService, MatchSummary, Message } from '../../core/matches';
+import { UnreadService } from '../../core/unread';
 
 /** Un messaggio pronto da mostrare */
 interface Bubble {
@@ -26,6 +27,7 @@ export class Chat implements OnInit, OnDestroy {
 
   private service = inject(MatchesService);
   private auth = inject(AuthService);
+  private unread = inject(UnreadService);
   private scroller = viewChild<ElementRef<HTMLElement>>('scroller');
 
   readonly match = signal<MatchSummary | null>(null);
@@ -36,6 +38,12 @@ export class Chat implements OnInit, OnDestroy {
   readonly error = signal<string | null>(null);
 
   private stopListening: (() => void) | null = null;
+
+  /** Torno nell'app con la chat aperta: quello che è arrivato l'ho letto */
+  private onVisible = () => {
+    const match = this.match();
+    if (match && document.visibilityState === 'visible') this.unread.markRead(match.id);
+  };
 
   readonly bubbles = computed<Bubble[]>(() => {
     const match = this.match();
@@ -69,8 +77,10 @@ export class Chat implements OnInit, OnDestroy {
       this.match.set(match);
       this.messages.set(await this.service.messages(match.id));
       this.scrollToBottom();
+      this.unread.markRead(match.id);
 
       this.stopListening = this.service.listen(match.id, (message) => this.add(message));
+      document.addEventListener('visibilitychange', this.onVisible);
     } catch {
       this.error.set('Non riesco a caricare la chat. Riprova tra un attimo.');
     } finally {
@@ -80,6 +90,7 @@ export class Chat implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.stopListening?.();
+    document.removeEventListener('visibilitychange', this.onVisible);
   }
 
   async send() {
@@ -117,6 +128,8 @@ export class Chat implements OnInit, OnDestroy {
     if (this.messages().some((m) => m.id === message.id)) return;
     this.messages.update((list) => [...list, message]);
     this.scrollToBottom();
+    // Sono dentro la chat: quello che arriva lo sto leggendo
+    if (document.visibilityState === 'visible') this.unread.markRead(message.match_id);
   }
 
   private scrollToBottom() {

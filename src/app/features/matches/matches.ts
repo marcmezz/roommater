@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatchesService, MatchSummary } from '../../core/matches';
+import { UnreadService } from '../../core/unread';
 import { Avatar } from '../../shared/avatar';
 import { BottomNav } from '../../shared/bottom-nav';
 
@@ -26,7 +27,7 @@ import { BottomNav } from '../../shared/bottom-nav';
           <ul>
             @for (m of matches(); track m.id) {
               <li>
-                <a class="row" [routerLink]="['/chat', m.id]">
+                <a class="row" [class.row--unread]="unread.ids().has(m.id)" [routerLink]="['/chat', m.id]">
                   @if (m.iAmSeeker && m.house.photos.length > 0) {
                     <img class="thumb" [src]="m.house.photos[0]" alt="" />
                   } @else if (!m.iAmSeeker) {
@@ -41,6 +42,9 @@ import { BottomNav } from '../../shared/bottom-nav';
                       {{ m.lastMessage ? m.lastMessage.body : 'Nuovo match! Rompi il ghiaccio' }}
                     </span>
                   </span>
+                  @if (unread.ids().has(m.id)) {
+                    <span class="dot" aria-label="Non letto"></span>
+                  }
                 </a>
               </li>
             }
@@ -64,6 +68,8 @@ import { BottomNav } from '../../shared/bottom-nav';
     }
     .thumb { width: 60px; height: 60px; flex-shrink: 0; border-radius: 16px; object-fit: cover; }
     .thumb-avatar { flex-shrink: 0; }
+    .row--unread .row__last { font-weight: 800; color: var(--rm-cocoa); }
+    .dot { width: 12px; height: 12px; margin-left: auto; flex-shrink: 0; border-radius: 50%; background: var(--rm-terracotta); }
     .row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .row__text strong { font-size: 16px; font-weight: 800; }
     .row__house, .row__last { font-size: 14px; color: var(--rm-hazel); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -75,12 +81,14 @@ import { BottomNav } from '../../shared/bottom-nav';
 })
 export class Matches implements OnInit {
   private service = inject(MatchesService);
+  readonly unread = inject(UnreadService);
 
   readonly matches = signal<MatchSummary[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
   async ngOnInit() {
+    this.unread.refresh();
     try {
       this.matches.set(await this.service.list());
     } catch {

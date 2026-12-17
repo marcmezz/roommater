@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { UnreadService } from '../core/unread';
 
 @Component({
   selector: 'app-bottom-nav',
@@ -13,6 +14,9 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         Scopri
       </a>
       <a routerLink="/match" routerLinkActive="active" ariaCurrentWhenActive="page">
+        @if (unread.count() > 0) {
+          <span class="badge" [attr.aria-label]="unread.count() + ' non letti'">{{ unread.count() > 9 ? '9+' : unread.count() }}</span>
+        }
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 5h16v11H9l-5 4Z" />
         </svg>
@@ -46,10 +50,31 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       font-size: 12px;
       font-weight: 700;
     }
+    a { position: relative; }
+    .badge {
+      position: absolute;
+      top: 2px;
+      left: calc(50% + 6px);
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--rm-terracotta);
+      color: var(--rm-surface);
+      border: 2px solid var(--rm-surface);
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+    }
     a.active {
       color: var(--rm-terracotta);
       font-weight: 800;
     }
   `,
 })
-export class BottomNav {}
+export class BottomNav {
+  readonly unread = inject(UnreadService);
+}

@@ -8,8 +8,9 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     // Il service worker serve per le notifiche push e per installare l'app.
+    // rm-sw.js (in public/) è quello di Angular più il numerino sull'icona.
     // In sviluppo (ng serve) è spento: si prova sulla versione pubblicata.
-    provideServiceWorker('ngsw-worker.js', {
+    provideServiceWorker('rm-sw.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',
     }),

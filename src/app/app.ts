@@ -2,6 +2,7 @@ import { Component, effect, inject, untracked } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth';
 import { PushService } from './core/push';
+import { UnreadService } from './core/unread';
 
 @Component({
   selector: 'app-root',
@@ -11,13 +12,22 @@ import { PushService } from './core/push';
 export class App {
   private auth = inject(AuthService);
   private push = inject(PushService);
+  private unread = inject(UnreadService);
 
   constructor() {
     // Quando qualcuno entra, se il dispositivo era iscritto alle notifiche
     // lo associamo a lui (utile se sullo stesso telefono cambia utente)
+    // Chi entra: conteggio dei non letti in tempo reale. Chi esce: numerino azzerato.
     effect(() => {
       const userId = this.auth.user()?.id;
-      if (userId) untracked(() => this.push.resync().catch(() => undefined));
+      untracked(() => {
+        if (userId) {
+          this.push.resync().catch(() => undefined);
+          this.unread.start(userId);
+        } else {
+          this.unread.stop();
+        }
+      });
     });
   }
 }
