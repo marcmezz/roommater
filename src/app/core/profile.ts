@@ -99,6 +99,12 @@ export class ProfileService {
     return data;
   }
 
+  /** Ricarica il profilo dal database (es. dopo essere entrati in una casa) */
+  async refresh(): Promise<Profile | null> {
+    this.loadedFor = null;
+    return this.load();
+  }
+
   async getZones(): Promise<Zone[]> {
     const { data, error } = await this.supabase
       .from('zones')

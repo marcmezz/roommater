@@ -2,7 +2,8 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth';
-import { House, HouseService } from '../../core/house';
+import { House, HouseMember, HouseService } from '../../core/house';
+import { InviteService } from '../../core/invites';
 import { Habits, ProfileService, Zone } from '../../core/profile';
 import { Avatar } from '../../shared/avatar';
 import { BottomNav } from '../../shared/bottom-nav';
@@ -21,6 +22,7 @@ const MAX_AVATAR_MB = 15;
 export class ProfilePage implements OnInit {
   readonly profiles = inject(ProfileService);
   private houses = inject(HouseService);
+  private invites = inject(InviteService);
   private auth = inject(AuthService);
   private router = inject(Router);
   private fb = inject(NonNullableFormBuilder);
@@ -42,6 +44,13 @@ export class ProfilePage implements OnInit {
   readonly zones = signal<Zone[]>([]);
   readonly selectedZones = signal<number[]>([]);
   readonly myHouses = signal<House[]>([]);
+  /** Coinquilini di ogni casa, per id casa */
+  readonly members = signal<Record<string, HouseMember[]>>({});
+  /** Link d'invito generato, per id casa */
+  readonly inviteLinks = signal<Record<string, string>>({});
+  readonly inviteBusy = signal(false);
+  readonly copied = signal(false);
+  readonly canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -70,7 +79,10 @@ export class ProfilePage implements OnInit {
         this.zones.set(zones);
         this.selectedZones.set(mine);
       } else {
-        this.myHouses.set(await this.houses.myHouses());
+        const houses = await this.houses.myHouses();
+        this.myHouses.set(houses);
+        const lists = await Promise.all(houses.map((h) => this.houses.members(h.id)));
+        this.members.set(Object.fromEntries(houses.map((h, i) => [h.id, lists[i]])));
       }
     } catch {
       this.error.set('Non riesco a caricare tutti i dati. Ricarica la pagina.');
@@ -131,6 +143,46 @@ export class ProfilePage implements OnInit {
       this.error.set('Non sono riuscito a salvare. Riprova tra un attimo.');
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  /** Genera (o recupera) il link d'invito della casa */
+  async createInvite(house: House) {
+    this.inviteBusy.set(true);
+    this.error.set(null);
+    try {
+      const code = await this.invites.create(house.id);
+      this.inviteLinks.update((links) => ({ ...links, [house.id]: this.invites.link(code) }));
+    } catch {
+      this.error.set("Non sono riuscito a creare l'invito. Riprova.");
+    } finally {
+      this.inviteBusy.set(false);
+    }
+  }
+
+  inviteMessage(house: House, link: string): string {
+    return `Ciao! Sto cercando il nuovo coinquilino per "${house.title}" su Roommater: entra anche tu nella casa, così scegliamo insieme 👉 ${link}`;
+  }
+
+  whatsappUrl(house: House, link: string): string {
+    return `https://wa.me/?text=${encodeURIComponent(this.inviteMessage(house, link))}`;
+  }
+
+  async share(house: House, link: string) {
+    try {
+      await navigator.share({ title: 'Roommater', text: this.inviteMessage(house, link), url: link });
+    } catch {
+      // condivisione annullata: niente da fare
+    }
+  }
+
+  async copy(link: string) {
+    try {
+      await navigator.clipboard.writeText(link);
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 2000);
+    } catch {
+      this.error.set('Non riesco a copiare: tieni premuto sul link per copiarlo a mano.');
     }
   }
 

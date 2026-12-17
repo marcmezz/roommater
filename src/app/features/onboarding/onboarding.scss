@@ -119,6 +119,18 @@ h1 {
   font-weight: 600;
 }
 
+// ---------- Nota per chi arriva da un invito ----------
+.invite-note {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #E3EBDC;
+  color: #3F5634;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 // ---------- Pulsante finale ----------
 .footer {
   position: sticky;

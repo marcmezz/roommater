@@ -141,6 +141,65 @@
   }
 }
 
+// ---------- Coinquilini e inviti ----------
+.members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+  }
+}
+
+.invite {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #EBDCCB;
+
+  .block__hint {
+    margin: -4px 0 0;
+  }
+}
+
+.invite__link {
+  padding: 12px 14px;
+  border-radius: var(--rm-radius-field);
+  background: var(--rm-cream);
+  border: 1.5px dashed var(--rm-border);
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.invite__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+
+  .rm-btn {
+    text-decoration: none;
+    padding: 0 12px;
+  }
+}
+
+.invite__create {
+  align-self: flex-start;
+}
+
+.small {
+  margin: 0;
+  font-size: 13px;
+}
+
 // ---------- Salvataggio ----------
 .save-bar {
   padding: 10px 16px;

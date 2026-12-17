@@ -1,8 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ageFrom, FeedCard, FeedService, HouseCard, SeekerCard, SwipeDirection } from '../../core/feed';
 import { House, HouseService } from '../../core/house';
+import { InviteService } from '../../core/invites';
 import { ProfileService } from '../../core/profile';
 import { Avatar, avatarColor } from '../../shared/avatar';
 import { BottomNav } from '../../shared/bottom-nav';
@@ -18,6 +19,8 @@ export class Discover implements OnInit {
   readonly profiles = inject(ProfileService);
   private feed = inject(FeedService);
   private houses = inject(HouseService);
+  private invites = inject(InviteService);
+  private router = inject(Router);
 
   private swipeable = viewChild(Swipeable);
 
@@ -43,6 +46,12 @@ export class Discover implements OnInit {
   }
 
   async ngOnInit() {
+    // Un invito rimasto in sospeso (link aperto prima del login)? Riprendiamolo
+    const pending = this.invites.pending;
+    if (pending) {
+      await this.router.navigate(['/invito', pending]);
+      return;
+    }
     await this.load();
   }
 

@@ -114,6 +114,42 @@
                   <p class="muted">{{ house.rent_monthly }} € / mese · {{ house.photos.length }} foto</p>
                 </div>
               </div>
+
+              <div>
+                <h3 class="sub-title">Chi ci vive</h3>
+                <ul class="members">
+                  @for (m of members()[house.id] ?? []; track m.id) {
+                    <li>
+                      <app-avatar [name]="m.display_name" [url]="m.avatar_url" [size]="40" />
+                      <span>{{ m.display_name }}@if (m.id === me.id) { <span class="muted"> (tu)</span> }</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+
+              <div class="invite">
+                <h3 class="sub-title">Invita i coinquilini</h3>
+                <p class="block__hint">Scegliete insieme: chi entra con il link vede i candidati, può bussare e scrive nella chat di gruppo.</p>
+
+                @if (inviteLinks()[house.id]; as link) {
+                  <div class="invite__link">
+                    <span>{{ link }}</span>
+                  </div>
+                  <div class="invite__actions">
+                    @if (canShare) {
+                      <button type="button" class="rm-btn rm-btn--primary" (click)="share(house, link)">Condividi</button>
+                    } @else {
+                      <a class="rm-btn rm-btn--primary" [href]="whatsappUrl(house, link)" target="_blank" rel="noopener">WhatsApp</a>
+                    }
+                    <button type="button" class="rm-btn rm-btn--ghost" (click)="copy(link)">{{ copied() ? 'Copiato ✓' : 'Copia link' }}</button>
+                  </div>
+                  <p class="small muted">Il link vale 14 giorni, per 5 persone.</p>
+                } @else {
+                  <button type="button" class="rm-btn rm-btn--primary invite__create" [disabled]="inviteBusy()" (click)="createInvite(house)">
+                    {{ inviteBusy() ? 'Creo il link…' : 'Crea il link d\'invito' }}
+                  </button>
+                }
+              </div>
             }
           }
         </section>

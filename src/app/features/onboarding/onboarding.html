@@ -20,7 +20,11 @@
       <!-- ================= PASSO 1: RUOLO ================= -->
       @case ('role') {
         <h1>Come vuoi usare Roommater?</h1>
-        <p class="lead">Potrai sempre cambiare idea più avanti.</p>
+        @if (invited) {
+          <p class="invite-note">Ti hanno invitato in una casa: tieni <strong>"Ho una stanza libera"</strong> e, finito il profilo, entrerai tra i coinquilini.</p>
+        } @else {
+          <p class="lead">Potrai sempre cambiare idea più avanti.</p>
+        }
 
         <div class="role-cards">
           <button type="button" class="role-card" [class.role-card--active]="role() === 'seeker'" [attr.aria-pressed]="role() === 'seeker'" (click)="chooseRole('seeker')">

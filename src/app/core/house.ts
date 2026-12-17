@@ -44,6 +44,13 @@ export interface NewHouse {
   rules: HouseRules;
 }
 
+/** Un coinquilino, per gli elenchi */
+export interface HouseMember {
+  id: string;
+  display_name: string;
+  avatar_url: string | null;
+}
+
 const PHOTOS_BUCKET = 'house-photos';
 
 @Injectable({ providedIn: 'root' })
@@ -65,6 +72,18 @@ export class HouseService {
 
     // togliamo il campo di servizio della join
     return (data ?? []).map(({ house_members: _members, ...house }) => house as House);
+  }
+
+  /** I coinquilini di una casa, in ordine di arrivo */
+  async members(houseId: string): Promise<HouseMember[]> {
+    const { data, error } = await this.supabase
+      .from('house_members')
+      .select('joined_at, profiles(id, display_name, avatar_url)')
+      .eq('house_id', houseId)
+      .order('joined_at')
+      .returns<{ profiles: HouseMember | null }[]>();
+    if (error) throw error;
+    return (data ?? []).flatMap((row) => (row.profiles ? [row.profiles] : []));
   }
 
   /**

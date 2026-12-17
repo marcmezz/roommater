@@ -1,0 +1,72 @@
+<main class="page">
+  <div class="brand">
+    <svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M4 15 16 5l12 10v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" fill="#B5502F" />
+      <path d="M16 25s-5-3.2-5-6.6A2.7 2.7 0 0 1 16 17a2.7 2.7 0 0 1 5 1.4c0 3.4-5 6.6-5 6.6Z" fill="#FBF4EA" />
+    </svg>
+    <span>Roommater</span>
+  </div>
+
+  <section class="card">
+    @switch (state()) {
+      @case ('loading') {
+        <p class="lead center">Apro l'invito…</p>
+      }
+
+      @case ('guest') {
+        <h1>Ti hanno invitato a casa loro! 🔑</h1>
+        <p class="lead">
+          Un coinquilino ti ha invitato su Roommater, per scegliere insieme chi verrà a vivere con voi.
+          Entra o crea un account per accettare l'invito.
+        </p>
+        <a routerLink="/login" class="rm-btn rm-btn--primary wide">Entra o registrati</a>
+        <p class="small muted">Registrandoti, nella prima schermata scegli "Ho una stanza libera".</p>
+      }
+
+      @case ('invalid') {
+        <h1>Invito non valido</h1>
+        <p class="lead">Questo invito è scaduto o è già stato usato troppe volte. Chiedi ai tuoi coinquilini di mandartene uno nuovo.</p>
+        <a routerLink="/" class="rm-btn rm-btn--ghost wide">Vai alla home</a>
+      }
+
+      @case ('member') {
+        <h1>Sei già di casa</h1>
+        <p class="lead">Fai già parte di <strong>{{ preview()?.title }}</strong>.</p>
+        <a routerLink="/" class="rm-btn rm-btn--primary wide">Vai ai candidati</a>
+      }
+
+      @case ('error') {
+        <h1>Qualcosa è andato storto</h1>
+        <p class="lead">Non riesco ad aprire l'invito. Controlla la connessione e ricarica la pagina.</p>
+      }
+
+      @case ('ready') {
+        @if (preview(); as p) {
+          @if (p.photo) {
+            <img class="photo" [src]="p.photo" alt="Foto della casa" />
+          }
+          <p class="eyebrow">{{ members() }} ti {{ p.members.length > 1 ? 'invitano' : 'invita' }} a casa</p>
+          <h1>{{ p.title }}</h1>
+          <p class="muted meta">{{ p.zone_name ?? 'Torino' }} · {{ p.rent_monthly }} € / mese</p>
+
+          <p class="lead">Entrando diventi coinquilino: vedrai i candidati, potrai bussare e scrivere nella chat di gruppo.</p>
+
+          @if (isSeeker()) {
+            <p class="warning">
+              Ora sei iscritto come <strong>cercatore</strong>. Entrando in questa casa diventerai coinquilino e smetterai di vedere le case in affitto.
+            </p>
+          }
+
+          @if (error()) {
+            <p class="error-box" role="alert">{{ error() }}</p>
+          }
+
+          <button type="button" class="rm-btn rm-btn--primary wide" [disabled]="joining()" (click)="join()">
+            {{ joining() ? 'Un attimo…' : 'Entra nella casa' }}
+          </button>
+          <button type="button" class="link" (click)="dismiss()">No grazie</button>
+        }
+      }
+    }
+  </section>
+</main>

@@ -7,6 +7,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router } from '@angular/router';
+import { InviteService } from '../../core/invites';
 import { Habits, ProfileService, UserRole, Zone } from '../../core/profile';
 import { HabitsPicker } from '../../shared/habits-picker';
 import { InterestsPicker } from '../../shared/interests-picker';
@@ -39,6 +40,10 @@ function adultValidator(control: AbstractControl<string>): ValidationErrors | nu
 export class Onboarding implements OnInit {
   private profiles = inject(ProfileService);
   private router = inject(Router);
+  private invites = inject(InviteService);
+
+  /** Arriva da un link d'invito? Allora entrerà in una casa esistente */
+  readonly invited = !!this.invites.pending;
   private fb = inject(NonNullableFormBuilder);
 
   readonly maxInterests = 8;
@@ -84,6 +89,7 @@ export class Onboarding implements OnInit {
   readonly error = signal<string | null>(null);
 
   async ngOnInit() {
+    if (this.invited) this.role.set('offerer');
     try {
       this.zones.set(await this.profiles.getZones());
     } catch {
@@ -149,7 +155,8 @@ export class Onboarding implements OnInit {
         moveInFrom: isSeeker ? search.moveInFrom || null : null,
         zoneIds: isSeeker ? this.selectedZones() : [],
       });
-      await this.router.navigateByUrl('/');
+      const pending = this.invites.pending;
+      await this.router.navigateByUrl(pending ? `/invito/${pending}` : '/');
     } catch {
       this.error.set('Non sono riuscito a salvare il profilo. Riprova tra un attimo.');
     } finally {

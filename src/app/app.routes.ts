@@ -9,6 +9,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login').then((m) => m.Login),
   },
   {
+    // Il link d'invito: funziona anche da non loggati (la pagina guida a login/registrazione)
+    path: 'invito/:code',
+    loadComponent: () => import('./features/invite/invite').then((m) => m.Invite),
+  },
+  {
     path: 'onboarding',
     canActivate: [authGuard, onboardingGuard],
     loadComponent: () => import('./features/onboarding/onboarding').then((m) => m.Onboarding),
