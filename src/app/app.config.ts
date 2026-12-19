@@ -10,9 +10,11 @@ export const appConfig: ApplicationConfig = {
     // Il service worker serve per le notifiche push e per installare l'app.
     // rm-sw.js (in public/) è quello di Angular più il numerino sull'icona.
     // In sviluppo (ng serve) è spento: si prova sulla versione pubblicata.
+    // "Subito": l'app ha sempre aperta la connessione realtime, quindi non è
+    // mai "tranquilla" e con l'attesa standard partirebbe solo dopo 30 secondi.
     provideServiceWorker('rm-sw.js', {
       enabled: !isDevMode(),
-      registrationStrategy: 'registerWhenStable:30000',
+      registrationStrategy: 'registerImmediately',
     }),
   ],
 };

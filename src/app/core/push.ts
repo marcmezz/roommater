@@ -22,7 +22,10 @@ export class PushService {
   private readonly permission = signal<NotificationPermission>(
     typeof Notification !== 'undefined' ? Notification.permission : 'default',
   );
-  private readonly subscribed = toSignal(this.swPush.subscription.pipe(map((s) => !!s)), { initialValue: false });
+  private readonly swSubscribed = toSignal(this.swPush.subscription.pipe(map((s) => !!s)), { initialValue: false });
+  /** Appena attivate da qui le diamo per attive, senza aspettare l'aggiornamento del service worker */
+  private readonly justEnabled = signal<boolean | null>(null);
+  private readonly subscribed = computed(() => this.justEnabled() ?? this.swSubscribed());
 
   readonly status = computed<PushStatus>(() => {
     if (isDevMode()) return 'dev';
@@ -37,12 +40,14 @@ export class PushService {
     const sub = await this.swPush.requestSubscription({ serverPublicKey: environment.vapidPublicKey });
     this.permission.set(Notification.permission);
     await this.save(sub);
+    this.justEnabled.set(true);
   }
 
   /** Spegne le notifiche su questo dispositivo */
   async disable(): Promise<void> {
     await this.forgetDevice();
     await this.swPush.unsubscribe();
+    this.justEnabled.set(false);
   }
 
   /**
