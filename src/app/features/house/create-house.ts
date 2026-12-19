@@ -1,7 +1,8 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { House, HouseRules, HouseService, NewHouse, PhotoItem, RoomType, SharedDinners } from '../../core/house';
+import { AuthService } from '../../core/auth';
 import { ProfileService, Zone } from '../../core/profile';
 
 /** Una foto nel modulo, con l'anteprima da mostrare */
@@ -24,6 +25,7 @@ export class CreateHouse implements OnInit, OnDestroy {
   private profiles = inject(ProfileService);
   private router = inject(Router);
   private fb = inject(NonNullableFormBuilder);
+  private auth = inject(AuthService);
 
   /** Presente su /casa/:id/modifica, assente su /casa/nuova */
   readonly houseId = inject(ActivatedRoute).snapshot.paramMap.get('id');
@@ -71,16 +73,33 @@ export class CreateHouse implements OnInit, OnDestroy {
     availableFrom: [''],
   });
 
+  /** Ho creato io la casa? (solo così posso eliminarla) */
+  readonly isAdmin = signal(false);
+  readonly otherMembers = signal(0);
+  /** Finestra di conferma aperta: elimina o esci */
+  readonly confirming = signal<'delete' | 'leave' | null>(null);
+  /** ", anche per gli altri 2 coinquilini" (vuoto se sei da solo) */
+  readonly othersNote = computed(() => {
+    const n = this.otherMembers();
+    if (n === 0) return '';
+    return n === 1 ? ", anche per l'altro coinquilino" : `, anche per gli altri ${n} coinquilini`;
+  });
+  readonly removing = signal(false);
+
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
   async ngOnInit() {
     this.loading.set(this.isEdit);
     try {
-      const [zones, house] = await Promise.all([
+      const [zones, house, members] = await Promise.all([
         this.profiles.getZones(),
         this.houseId ? this.houses.get(this.houseId) : Promise.resolve(null),
+        this.houseId ? this.houses.members(this.houseId) : Promise.resolve([]),
       ]);
+      const me = this.auth.user()?.id;
+      this.isAdmin.set(members.some((m) => m.id === me && m.is_admin));
+      this.otherMembers.set(members.filter((m) => m.id !== me).length);
       this.zones.set(zones);
       if (this.isEdit) {
         if (!house) {
@@ -195,6 +214,30 @@ export class CreateHouse implements OnInit, OnDestroy {
       this.error.set('Non sono riuscito a salvare la casa. Riprova tra un attimo.');
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  /** Conferma nella finestra: elimina la casa (chi l'ha creata) o esci (gli altri) */
+  async confirmRemove() {
+    const action = this.confirming();
+    if (!this.houseId || !action) return;
+
+    this.removing.set(true);
+    this.error.set(null);
+    try {
+      if (action === 'delete') await this.houses.delete(this.houseId);
+      else await this.houses.leave(this.houseId);
+      this.confirming.set(null);
+      await this.router.navigateByUrl('/profilo');
+    } catch {
+      this.confirming.set(null);
+      this.error.set(
+        action === 'delete'
+          ? 'Non sono riuscito a eliminare la casa. Solo chi l\'ha creata può farlo.'
+          : 'Non sono riuscito a farti uscire dalla casa. Riprova.',
+      );
+    } finally {
+      this.removing.set(false);
     }
   }
 }

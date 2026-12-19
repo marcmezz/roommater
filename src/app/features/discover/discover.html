@@ -9,6 +9,8 @@
     </div>
   </header>
 
+  <app-install-banner class="install" />
+
   @if (!isSeeker() && myHouse()) {
     <p class="context">Candidati per <strong>{{ myHouse()!.title }}</strong></p>
     @if (!myHouse()!.is_active) {

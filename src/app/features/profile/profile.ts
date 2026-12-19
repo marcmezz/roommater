@@ -6,6 +6,7 @@ import { House, HouseMember, HouseService } from '../../core/house';
 import { InviteService } from '../../core/invites';
 import { Habits, ProfileService, Zone } from '../../core/profile';
 import { PushService } from '../../core/push';
+import { InstallService } from '../../core/install';
 import { Avatar } from '../../shared/avatar';
 import { BottomNav } from '../../shared/bottom-nav';
 import { HabitsPicker } from '../../shared/habits-picker';
@@ -26,6 +27,7 @@ export class ProfilePage implements OnInit {
   private invites = inject(InviteService);
   private auth = inject(AuthService);
   readonly push = inject(PushService);
+  readonly install = inject(InstallService);
   readonly pushBusy = signal(false);
   private router = inject(Router);
   private fb = inject(NonNullableFormBuilder);

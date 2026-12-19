@@ -1,6 +1,7 @@
 import { Component, effect, inject, untracked } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth';
+import { InstallService } from './core/install';
 import { PushService } from './core/push';
 import { UnreadService } from './core/unread';
 
@@ -13,6 +14,8 @@ export class App {
   private auth = inject(AuthService);
   private push = inject(PushService);
   private unread = inject(UnreadService);
+  // Avviato subito: l'evento "installabile" del browser arriva presto e va catturato
+  private install = inject(InstallService);
 
   constructor() {
     // Quando qualcuno entra, se il dispositivo era iscritto alle notifiche

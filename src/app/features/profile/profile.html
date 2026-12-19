@@ -21,6 +21,28 @@
         }
       </section>
 
+      <!-- ================= L'APP ================= -->
+      @if (install.mode() !== 'installed') {
+        <section class="block">
+          <h2 class="section-title">Roommater sul telefono</h2>
+          @switch (install.mode()) {
+            @case ('prompt') {
+              <p class="block__hint">Aggiungila alla schermata Home: si apre come un'app, a tutto schermo, e funzionano le notifiche.</p>
+              <button type="button" class="rm-btn rm-btn--primary notify-btn" (click)="install.install()">Installa l'app</button>
+            }
+            @case ('ios') {
+              <p class="block__hint">
+                In Safari tocca <strong>Condividi</strong> (il quadrato con la freccia in su), poi <strong>Aggiungi alla schermata Home</strong>.
+                Da lì Roommater si apre come un'app e può mandarti le notifiche.
+              </p>
+            }
+            @default {
+              <p class="block__hint">Dal menu del browser scegli <strong>Installa app</strong> o <strong>Aggiungi alla schermata Home</strong>.</p>
+            }
+          }
+        </section>
+      }
+
       <!-- ================= NOTIFICHE ================= -->
       <section class="block">
         <h2 class="section-title">Notifiche</h2>

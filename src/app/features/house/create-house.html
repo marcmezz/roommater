@@ -187,6 +187,21 @@
       </div>
     </section>
 
+    @if (isEdit && !loading()) {
+      <!-- ================= ZONA PERICOLOSA ================= -->
+      <section class="block danger">
+        @if (isAdmin()) {
+          <h2 class="section-title">Elimina la casa</h2>
+          <p class="block__hint">Se non cercate più nessuno e non volete solo metterla in pausa. Spariscono foto, match e chat, anche per i coinquilini.</p>
+          <button type="button" class="rm-btn danger__btn" (click)="confirming.set('delete')">Elimina la casa</button>
+        } @else {
+          <h2 class="section-title">Esci dalla casa</h2>
+          <p class="block__hint">La casa resta agli altri coinquilini. Tu non vedrai più candidati e chat di questa casa.</p>
+          <button type="button" class="rm-btn danger__btn" (click)="confirming.set('leave')">Esci dalla casa</button>
+        }
+      </section>
+    }
+
     @if (error()) {
       <p class="error-box" role="alert">{{ error() }}</p>
     }
@@ -202,3 +217,27 @@
     </div>
   </form>
 </main>
+
+<!-- ================= CONFERMA ================= -->
+@if (confirming(); as action) {
+  <div class="confirm-backdrop">
+    <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      @if (action === 'delete') {
+        <h2 id="confirm-title">Eliminare la casa?</h2>
+        <p id="confirm-text">
+          Verranno cancellate per sempre le foto, i match e tutte le chat di <strong>{{ form.controls.title.value }}</strong>{{ othersNote() }}. Non si può annullare.
+        </p>
+        <p class="confirm__tip">Se la stanza è solo occupata, puoi invece metterla in pausa.</p>
+      } @else {
+        <h2 id="confirm-title">Uscire dalla casa?</h2>
+        <p id="confirm-text">Non vedrai più i candidati e le chat di <strong>{{ form.controls.title.value }}</strong>. Per rientrare servirà un nuovo invito.</p>
+      }
+      <div class="confirm__actions">
+        <button type="button" class="rm-btn rm-btn--ghost" [disabled]="removing()" (click)="confirming.set(null)">Annulla</button>
+        <button type="button" class="rm-btn danger__btn danger__btn--solid" [disabled]="removing()" (click)="confirmRemove()">
+          {{ removing() ? 'Un attimo…' : action === 'delete' ? 'Sì, elimina' : 'Sì, esco' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

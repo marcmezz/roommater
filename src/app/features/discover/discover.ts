@@ -8,11 +8,12 @@ import { ProfileService } from '../../core/profile';
 import { PushService } from '../../core/push';
 import { Avatar, avatarColor } from '../../shared/avatar';
 import { BottomNav } from '../../shared/bottom-nav';
+import { InstallBanner } from '../../shared/install-banner';
 import { Swipeable } from './swipeable';
 
 @Component({
   selector: 'app-discover',
-  imports: [RouterLink, NgTemplateOutlet, Swipeable, BottomNav, Avatar],
+  imports: [RouterLink, NgTemplateOutlet, Swipeable, BottomNav, Avatar, InstallBanner],
   templateUrl: './discover.html',
   styleUrl: './discover.scss',
 })

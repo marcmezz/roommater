@@ -52,6 +52,8 @@ export interface HouseMember {
   id: string;
   display_name: string;
   avatar_url: string | null;
+  /** Chi ha creato la casa: l'unico che può eliminarla */
+  is_admin: boolean;
 }
 
 const PHOTOS_BUCKET = 'house-photos';
@@ -135,12 +137,57 @@ export class HouseService {
   async members(houseId: string): Promise<HouseMember[]> {
     const { data, error } = await this.supabase
       .from('house_members')
-      .select('joined_at, profiles(id, display_name, avatar_url)')
+      .select('is_admin, joined_at, profiles(id, display_name, avatar_url)')
       .eq('house_id', houseId)
       .order('joined_at')
-      .returns<{ profiles: HouseMember | null }[]>();
+      .returns<{ is_admin: boolean; profiles: Omit<HouseMember, 'is_admin'> | null }[]>();
     if (error) throw error;
-    return (data ?? []).flatMap((row) => (row.profiles ? [row.profiles] : []));
+    return (data ?? []).flatMap((row) => (row.profiles ? [{ ...row.profiles, is_admin: row.is_admin }] : []));
+  }
+
+  /**
+   * Elimina la casa (solo chi l'ha creata). Con lei spariscono coinquilini,
+   * swipe, match, chat e inviti: lo fa il database da solo (on delete cascade).
+   * Le foto invece stanno nello Storage e le cancelliamo noi, prima.
+   */
+  async delete(houseId: string): Promise<void> {
+    const user = this.auth.user();
+    if (!user) throw new Error('Utente non autenticato');
+
+    // Prima controlliamo di poterla eliminare: le foto non si toccano se poi il database dice no
+    const { data: me, error: meError } = await this.supabase
+      .from('house_members')
+      .select('is_admin')
+      .eq('house_id', houseId)
+      .eq('profile_id', user.id)
+      .maybeSingle<{ is_admin: boolean }>();
+    if (meError) throw meError;
+    if (!me?.is_admin) throw new Error('not_allowed');
+
+    const house = await this.get(houseId);
+    const paths = (house?.photos ?? [])
+      .map((url) => url.split(`/${PHOTOS_BUCKET}/`)[1])
+      .filter((path): path is string => !!path);
+    if (paths.length > 0) await this.supabase.storage.from(PHOTOS_BUCKET).remove(paths);
+
+    const { data, error } = await this.supabase.from('houses').delete().eq('id', houseId).select('id');
+    if (error) throw error;
+    // Se le regole di sicurezza bloccano l'eliminazione, non arriva un errore ma zero righe
+    if (!data?.length) throw new Error('not_allowed');
+  }
+
+  /** Esco dalla casa (la casa resta agli altri coinquilini) */
+  async leave(houseId: string): Promise<void> {
+    const user = this.auth.user();
+    if (!user) throw new Error('Utente non autenticato');
+    const { data, error } = await this.supabase
+      .from('house_members')
+      .delete()
+      .eq('house_id', houseId)
+      .eq('profile_id', user.id)
+      .select('house_id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('not_allowed');
   }
 
   /**

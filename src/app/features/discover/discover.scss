@@ -51,6 +51,15 @@
   }
 }
 
+.install {
+  display: block;
+  margin: 0 16px 8px;
+
+  &:empty {
+    display: none;
+  }
+}
+
 .context {
   margin: 0 20px 8px;
   font-size: 14px;
