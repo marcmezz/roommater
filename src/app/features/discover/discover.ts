@@ -3,7 +3,7 @@ import { AppShell } from '../../core/app-shell';
 import { Component, computed, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ageFrom, FeedCard, FeedService, HouseCard, SeekerCard, SwipeDirection } from '../../core/feed';
-import { House, HouseService } from '../../core/house';
+import { House, HouseService, votesNeeded } from '../../core/house';
 import { InviteService } from '../../core/invites';
 import { ProfileService } from '../../core/profile';
 import { PushService } from '../../core/push';
@@ -34,6 +34,25 @@ export class Discover implements OnInit, OnDestroy {
 
   readonly isSeeker = computed(() => this.profiles.profile()?.role === 'seeker');
   readonly myHouse = signal<House | null>(null);
+  /** Quanti coinquilini della mia casa sono nell'app (per il voto) */
+  readonly houseMembers = signal(1);
+
+  /** "Decidete a maggioranza: servono 2 sì su 3" */
+  readonly voteLine = computed(() => {
+    const house = this.myHouse();
+    const members = this.houseMembers();
+    if (!house || members <= 1) return null;
+    const rule = house.vote_rule ?? 'any';
+    if (rule === 'any') return `Basta il sì di uno di voi ${members}`;
+    const needed = votesNeeded(rule, members);
+    return rule === 'all' ? `Decidete tutti insieme: servono ${needed} sì su ${members}` : `Decidete a maggioranza: servono ${needed} sì su ${members}`;
+  });
+
+  /** "Giulia ha già bussato", "Giulia e Luca hanno già bussato" */
+  votedText(names: string[]): string {
+    if (names.length === 1) return `${names[0]} ha già bussato`;
+    return `${names.slice(0, -1).join(', ')} e ${names.at(-1)} hanno già bussato`;
+  }
 
   readonly cards = signal<FeedCard[]>([]);
   readonly current = computed(() => this.cards()[0] ?? null);
@@ -76,6 +95,7 @@ export class Discover implements OnInit, OnDestroy {
       } else {
         const [house] = await this.houses.myHouses();
         this.myHouse.set(house ?? null);
+        if (house) this.houseMembers.set(Math.max(1, (await this.houses.members(house.id)).length));
         this.cards.set(house ? await this.feed.houseFeed(house.id, me, house) : []);
       }
     } catch {
@@ -142,6 +162,21 @@ export class Discover implements OnInit, OnDestroy {
         card.kind === 'house'
           ? await this.feed.swipe({ houseId: card.house.id, seekerId: me.id, actor: 'seeker', direction })
           : await this.feed.swipe({ houseId: this.myHouse()!.id, seekerId: card.seeker.id, actor: 'house', direction });
+
+      if (!matchId && card.kind === 'seeker' && direction === 'like') {
+        const house = this.myHouse();
+        const members = this.houseMembers();
+        const rule = house?.vote_rule ?? 'any';
+        if (members > 1 && rule !== 'any') {
+          const yes = card.votes.length + 1;
+          const needed = votesNeeded(rule, members);
+          this.showNotice(
+            yes >= needed
+              ? `La casa ha detto sì a ${card.seeker.display_name}! Se bussa anche a voi, è match.`
+              : `Hai bussato a ${card.seeker.display_name}: ${yes} sì su ${needed}. Ora tocca agli altri!`,
+          );
+        }
+      }
 
       if (matchId) {
         this.match.set({
@@ -218,6 +253,13 @@ export class Discover implements OnInit, OnDestroy {
   readonly reportCode = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
 
+  private noticeTimer?: ReturnType<typeof setTimeout>;
+  private showNotice(text: string) {
+    this.notice.set(text);
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = setTimeout(() => this.notice.set(null), 4000);
+  }
+
   openReport(card: FeedCard) {
     this.reason.set(null);
     this.details.set('');
@@ -247,8 +289,7 @@ export class Discover implements OnInit, OnDestroy {
       this.cards.update((list) => list.filter((c) => this.cardKey(c) !== this.cardKey(card)));
       this.photoIndex.set(0);
       this.reporting.set(null);
-      this.notice.set('Segnalazione inviata, grazie! Non la vedrai più.');
-      setTimeout(() => this.notice.set(null), 4000);
+      this.showNotice('Segnalazione inviata, grazie! Non la vedrai più.');
       if (this.cards().length === 0) await this.load();
     } catch (e) {
       this.reportCode.set(errorCode(e));

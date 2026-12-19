@@ -187,6 +187,26 @@
       </div>
     </section>
 
+    <!-- ================= IL VOTO DELLA CASA ================= -->
+    <section class="block fields">
+      <h2 class="section-title">Come scegliete il coinquilino?</h2>
+      <p class="block__hint">
+        Ognuno di voi bussa per conto suo. Contano solo i coinquilini iscritti a Roommater: invitate gli altri dal Profilo!
+      </p>
+      <fieldset class="choice" [disabled]="isEdit && !isAdmin()">
+        <legend class="visually-hidden">Regola di voto</legend>
+        <div class="segmented">
+          @for (option of voteRules; track option.value) {
+            <button type="button" [class.active]="voteRule() === option.value" [attr.aria-pressed]="voteRule() === option.value" (click)="voteRule.set(option.value)">{{ option.label }}</button>
+          }
+        </div>
+      </fieldset>
+      <p class="vote-hint">{{ voteHint() }}</p>
+      @if (isEdit && !isAdmin()) {
+        <p class="block__hint">La regola la sceglie l'admin della casa.</p>
+      }
+    </section>
+
     @if (isEdit && !loading()) {
       <!-- ================= ZONA PERICOLOSA ================= -->
       <section class="block danger">

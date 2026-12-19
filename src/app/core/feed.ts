@@ -38,6 +38,8 @@ export interface SeekerCard {
   affinity: number;
   reasons: string[];
   warnings: string[];
+  /** I coinquilini (escluso me) che hanno già bussato a questo cercatore */
+  votes: string[];
 }
 
 export type FeedCard = HouseCard | SeekerCard;
@@ -84,13 +86,41 @@ export class FeedService {
     const seekers = (data ?? []) as Profile[];
 
     const members = (await this.housematesOf([houseId])).get(houseId) ?? [];
+    const votes = await this.houseVotes(houseId, seekers.map((s) => s.id), me.id, members);
     return seekers
       .map((seeker) => ({
         kind: 'seeker' as const,
         seeker,
+        votes: votes.get(seeker.id) ?? [],
         ...computeAffinity(seeker, house, members.length ? members : [toHousemate(me)], 'house'),
       }))
       .sort(byAffinity);
+  }
+
+  /** Per ogni cercatore: i nomi dei coinquilini (non io) che hanno già bussato */
+  private async houseVotes(
+    houseId: string,
+    seekerIds: string[],
+    myId: string,
+    members: { id: string; display_name: string }[],
+  ): Promise<Map<string, string[]>> {
+    const result = new Map<string, string[]>();
+    if (seekerIds.length === 0 || members.length <= 1) return result;
+    const { data, error } = await this.supabase
+      .from('swipes')
+      .select('seeker_id, actor_profile_id')
+      .eq('house_id', houseId)
+      .eq('actor', 'house')
+      .eq('direction', 'like')
+      .in('seeker_id', seekerIds);
+    if (error) return result; // non indispensabile: la card si mostra lo stesso
+    const names = new Map(members.map((m) => [m.id, m.display_name]));
+    for (const row of data ?? []) {
+      const name = names.get(row.actor_profile_id);
+      if (!name || row.actor_profile_id === myId) continue;
+      result.set(row.seeker_id, [...(result.get(row.seeker_id) ?? []), name]);
+    }
+    return result;
   }
 
   /**

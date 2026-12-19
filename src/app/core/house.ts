@@ -12,6 +12,21 @@ export interface HouseRules {
   ospiti: 'raramente' | 'a volte' | 'spesso';
 }
 
+/** Come decide la casa: basta uno, maggioranza, tutti d'accordo */
+export type VoteRule = 'any' | 'majority' | 'all';
+
+export const VOTE_RULES: { value: VoteRule; label: string; hint: string }[] = [
+  { value: 'any', label: 'Basta uno', hint: 'Il primo Busso! di un coinquilino vale per tutta la casa.' },
+  { value: 'majority', label: 'Maggioranza', hint: 'Il match scatta quando ha bussato più della metà di voi.' },
+  { value: 'all', label: 'Tutti', hint: 'Il match scatta solo se avete bussato tutti.' },
+];
+
+/** Quanti sì servono con questa regola e questi coinquilini iscritti */
+export function votesNeeded(rule: VoteRule, members: number): number {
+  if (members <= 1 || rule === 'any') return 1;
+  return rule === 'all' ? members : Math.floor(members / 2) + 1;
+}
+
 export interface House {
   id: string;
   created_by: string;
@@ -27,6 +42,7 @@ export interface House {
   house_rules: Partial<HouseRules>;
   photos: string[];
   is_active: boolean;
+  vote_rule: VoteRule;
   created_at: string;
   updated_at: string;
 }
@@ -42,6 +58,7 @@ export interface NewHouse {
   availableFrom: string | null;
   sharedDinners: SharedDinners;
   rules: HouseRules;
+  voteRule: VoteRule;
 }
 
 /** Una foto nel modulo: già caricata (url) oppure nuova (file da caricare) */
@@ -115,6 +132,7 @@ export class HouseService {
         available_from: input.availableFrom,
         shared_dinners: input.sharedDinners,
         house_rules: input.rules,
+        vote_rule: input.voteRule,
         photos: urls,
         is_active: input.isActive,
       })
@@ -219,6 +237,7 @@ export class HouseService {
         available_from: input.availableFrom,
         shared_dinners: input.sharedDinners,
         house_rules: input.rules,
+        vote_rule: input.voteRule,
       })
       .select('*')
       .single<House>();

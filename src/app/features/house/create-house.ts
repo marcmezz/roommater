@@ -1,7 +1,7 @@
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { House, HouseRules, HouseService, NewHouse, PhotoItem, RoomType, SharedDinners } from '../../core/house';
+import { House, HouseRules, HouseService, NewHouse, PhotoItem, RoomType, SharedDinners, VOTE_RULES, VoteRule, votesNeeded } from '../../core/house';
 import { AuthService } from '../../core/auth';
 import { ProfileService, Zone } from '../../core/profile';
 
@@ -58,6 +58,18 @@ export class CreateHouse implements OnInit, OnDestroy {
 
   readonly roomType = signal<RoomType>('singola');
   readonly sharedDinners = signal<SharedDinners>('a volte');
+
+  // ---------- Il voto della casa ----------
+  readonly voteRules = VOTE_RULES;
+  // Le case nuove partono a maggioranza: con un solo iscritto è come "basta uno"
+  readonly voteRule = signal<VoteRule>('majority');
+  readonly voteHint = computed(() => {
+    const rule = this.voteRule();
+    const hint = VOTE_RULES.find((r) => r.value === rule)!.hint;
+    const members = this.otherMembers() + 1;
+    if (members <= 1 || rule === 'any') return hint;
+    return `${hint} Oggi siete in ${members} nell'app: servono ${votesNeeded(rule, members)} sì.`;
+  });
   readonly billsIncluded = signal(false);
   /** Annuncio visibile ai cercatori (false = in pausa) */
   readonly isActive = signal(true);
@@ -131,6 +143,7 @@ export class CreateHouse implements OnInit, OnDestroy {
     });
     this.roomType.set(house.room_type);
     this.sharedDinners.set(house.shared_dinners ?? 'a volte');
+    this.voteRule.set(house.vote_rule ?? 'any');
     this.billsIncluded.set(house.bills_included);
     this.rules.update((r) => ({ ...r, ...house.house_rules }));
     this.isActive.set(house.is_active);
@@ -197,6 +210,7 @@ export class CreateHouse implements OnInit, OnDestroy {
       availableFrom: value.availableFrom || null,
       sharedDinners: this.sharedDinners(),
       rules: this.rules(),
+      voteRule: this.voteRule(),
     };
 
     try {

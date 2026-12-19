@@ -198,3 +198,18 @@ h1 {
 .cta {
   width: 100%;
 }
+
+// ---------- Il voto della casa ----------
+.vote-hint {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--rm-sage);
+}
+
+// Chi non è admin vede la regola, ma "spenta"
+.choice:disabled .segmented {
+  opacity: 0.55;
+  pointer-events: none;
+}

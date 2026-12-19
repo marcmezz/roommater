@@ -13,6 +13,9 @@
 
   @if (!isSeeker() && myHouse()) {
     <p class="context">Chi bussa a <strong>{{ myHouse()!.title }}</strong></p>
+    @if (voteLine()) {
+      <p class="context vote-line">{{ voteLine() }}</p>
+    }
     @if (!myHouse()!.is_active) {
       <p class="paused-note context">
         Il vostro annuncio è in pausa: i cercatori non vi vedono.
@@ -160,6 +163,9 @@
         @if (card.seeker.occupation) { {{ card.seeker.occupation }} · }
         fino a <strong>{{ card.seeker.budget_max }} €</strong>
       </p>
+      @if (card.votes.length) {
+        <p class="voted">👀 {{ votedText(card.votes) }}</p>
+      }
       <ng-container *ngTemplateOutlet="summaryTpl; context: { $implicit: card }" />
       <div class="foot">
         <div class="mini-tags">
@@ -213,6 +219,9 @@
             budget fino a <strong>{{ card.seeker.budget_max }} €</strong>
             @if (card.seeker.move_in_from) { · da {{ monthYear(card.seeker.move_in_from) }} }
           </p>
+          @if (card.votes.length) {
+            <p class="voted">👀 {{ votedText(card.votes) }}</p>
+          }
         }
 
         @if (card.reasons.length || card.warnings.length) {

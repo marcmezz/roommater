@@ -707,3 +707,22 @@
     animation: none;
   }
 }
+
+// ---------- Il voto della casa ----------
+.vote-line {
+  margin-top: -4px;
+  font-size: 13px;
+  color: var(--rm-sage);
+  font-weight: 700;
+}
+
+.voted {
+  margin: 0;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #E3EBDC;
+  color: #3F5634;
+  font-size: 13px;
+  font-weight: 800;
+}
