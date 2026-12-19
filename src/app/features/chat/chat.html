@@ -10,6 +10,11 @@
         <strong>{{ m.title }}</strong>
         <span>{{ m.house.title }}</span>
       </div>
+      <button type="button" class="icon-btn more" aria-label="Altre azioni: blocca o segnala" (click)="openSheet('menu')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+        </svg>
+      </button>
     }
   </header>
 
@@ -63,3 +68,63 @@
     </form>
   }
 </main>
+
+<!-- ================= BLOCCA / SEGNALA ================= -->
+@if (sheet(); as s) {
+  @if (match(); as m) {
+    <div class="confirm-backdrop" (click)="closeSheet()">
+      <div class="confirm" role="dialog" aria-modal="true" aria-labelledby="sheet-title" (click)="$event.stopPropagation()">
+        @switch (s) {
+          @case ('menu') {
+            <h2 id="sheet-title">{{ otherName() }}</h2>
+            <button type="button" class="sheet-option" (click)="openSheet('report')">
+              <strong>Segnala</strong>
+              <span>Qualcosa non va? Avvisaci. La chat si chiude e non vi vedrete più.</span>
+            </button>
+            <button type="button" class="sheet-option" (click)="openSheet('block')">
+              <strong>Blocca</strong>
+              <span>Chiudi la chat senza segnalare nulla.</span>
+            </button>
+            <button type="button" class="rm-btn rm-btn--ghost" (click)="closeSheet()">Annulla</button>
+          }
+          @case ('block') {
+            <h2 id="sheet-title">Bloccare {{ otherName() }}?</h2>
+            <p>{{ blockNote() }} Non si può annullare.</p>
+            <div class="confirm__actions">
+              <button type="button" class="rm-btn rm-btn--ghost" [disabled]="blocking()" (click)="openSheet('menu')">Indietro</button>
+              <button type="button" class="rm-btn danger__btn danger__btn--solid" [disabled]="blocking()" (click)="block(null)">
+                {{ blocking() ? 'Un attimo…' : 'Sì, blocca' }}
+              </button>
+            </div>
+          }
+          @case ('report') {
+            <h2 id="sheet-title">Segnala {{ otherName() }}</h2>
+            <fieldset class="reasons">
+              <legend class="visually-hidden">Motivo della segnalazione</legend>
+              @for (r of reasons; track r.value) {
+                <label class="reason" [class.reason--on]="reason() === r.value">
+                  <input type="radio" name="reason" [value]="r.value" [checked]="reason() === r.value" (change)="reason.set(r.value)" />
+                  {{ r.label }}
+                </label>
+              }
+            </fieldset>
+            <label class="field">
+              <span>Vuoi aggiungere qualcosa? <span class="muted">(facoltativo)</span></span>
+              <textarea rows="3" maxlength="1000" placeholder="Raccontaci cosa è successo" [value]="details()" (input)="details.set($any($event.target).value)"></textarea>
+            </label>
+            <p class="confirm__tip">Leggiamo noi la segnalazione, insieme agli ultimi messaggi della chat. {{ blockNote() }}</p>
+            <div class="confirm__actions">
+              <button type="button" class="rm-btn rm-btn--ghost" [disabled]="blocking()" (click)="openSheet('menu')">Indietro</button>
+              <button type="button" class="rm-btn danger__btn danger__btn--solid" [disabled]="!reason() || blocking()" (click)="block(reason())">
+                {{ blocking() ? 'Un attimo…' : 'Segnala e blocca' }}
+              </button>
+            </div>
+          }
+        }
+        @if (sheetError()) {
+          <p class="error-box" role="alert">{{ sheetError() }}</p>
+        }
+      </div>
+    </div>
+  }
+}

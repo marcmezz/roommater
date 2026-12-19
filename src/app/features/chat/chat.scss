@@ -204,3 +204,79 @@
     cursor: not-allowed;
   }
 }
+
+// ---------- Blocca / segnala ----------
+.topbar__who {
+  flex: 1;
+}
+
+.more {
+  margin-left: auto;
+}
+
+.sheet-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--rm-border);
+  background: var(--rm-cream);
+  color: var(--rm-cocoa);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+
+  strong {
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  span {
+    font-size: 14px;
+    color: var(--rm-hazel);
+  }
+
+  &:first-of-type strong {
+    color: #9A2F1C;
+  }
+}
+
+.reasons {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reason {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--rm-border);
+  background: var(--rm-surface);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+
+  input {
+    accent-color: var(--rm-terracotta);
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+
+  &--on {
+    border-color: var(--rm-terracotta);
+    background: #FBEDE6;
+  }
+}
+
+.confirm textarea {
+  resize: none;
+}

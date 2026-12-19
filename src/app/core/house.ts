@@ -133,6 +133,12 @@ export class HouseService {
     return data;
   }
 
+  /** Cancella dallo Storage le foto indicate (per URL pubblico) */
+  async removePhotos(urls: string[]): Promise<void> {
+    const paths = urls.map((url) => url.split(`/${PHOTOS_BUCKET}/`)[1]).filter((path): path is string => !!path);
+    if (paths.length > 0) await this.supabase.storage.from(PHOTOS_BUCKET).remove(paths);
+  }
+
   /** I coinquilini di una casa, in ordine di arrivo */
   async members(houseId: string): Promise<HouseMember[]> {
     const { data, error } = await this.supabase

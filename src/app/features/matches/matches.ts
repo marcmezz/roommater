@@ -12,6 +12,9 @@ import { BottomNav } from '../../shared/bottom-nav';
   template: `
     <main class="page">
       <header class="topbar"><h1>I tuoi match</h1></header>
+      @if (notice) {
+        <p class="notice" role="status">{{ notice }}</p>
+      }
 
       <section class="list">
         @if (loading()) {
@@ -60,6 +63,7 @@ import { BottomNav } from '../../shared/bottom-nav';
     .page { height: 100dvh; overflow: hidden; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; }
     .topbar { padding: 20px 20px 8px; }
     .topbar h1 { font-size: 28px; }
+    .notice { margin: 4px 16px 0; padding: 10px 14px; border-radius: 14px; background: #E3EBDC; color: #3F5634; font-size: 14px; font-weight: 700; }
     .list { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 8px 16px 16px; }
     ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
     .row {
@@ -89,6 +93,8 @@ export class Matches implements OnInit, OnDestroy {
   readonly matches = signal<MatchSummary[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  /** Messaggio di ritorno dalla chat (es. dopo un blocco) */
+  readonly notice: string | null = (history.state as { notice?: string } | null)?.notice ?? null;
 
   async ngOnInit() {
     this.shell.enter();

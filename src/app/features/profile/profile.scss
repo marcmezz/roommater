@@ -263,3 +263,15 @@
     background: var(--rm-sage);
   }
 }
+
+// ---------- Fondo pagina ----------
+.legal {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+
+  a {
+    color: var(--rm-hazel);
+  }
+}

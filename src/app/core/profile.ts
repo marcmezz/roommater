@@ -191,6 +191,12 @@ export class ProfileService {
    * Carica una nuova foto profilo (rimpicciolita) e cancella la vecchia.
    * Il percorso avatars/<id utente>/... è l'unico permesso dalle regole dello Storage.
    */
+  /** Cancella la foto profilo dallo Storage (prima di eliminare l'account) */
+  async removeAvatarFile(): Promise<void> {
+    const path = this.profile()?.avatar_url?.split(`/${AVATARS_BUCKET}/`)[1];
+    if (path) await this.supabase.storage.from(AVATARS_BUCKET).remove([path]);
+  }
+
   async uploadAvatar(file: File): Promise<void> {
     const user = this.auth.user();
     const current = this.profile();

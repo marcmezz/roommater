@@ -7,6 +7,7 @@ import { House, HouseMember, HouseService } from '../../core/house';
 import { InviteService } from '../../core/invites';
 import { Habits, ProfileService, Zone } from '../../core/profile';
 import { PushService } from '../../core/push';
+import { SafetyService } from '../../core/safety';
 import { InstallService } from '../../core/install';
 import { Avatar } from '../../shared/avatar';
 import { BottomNav } from '../../shared/bottom-nav';
@@ -213,6 +214,32 @@ export class ProfilePage implements OnInit, OnDestroy {
       );
     } finally {
       this.pushBusy.set(false);
+    }
+  }
+
+  // ---------- Elimina account ----------
+  private safety = inject(SafetyService);
+  readonly deleting = signal(false);
+  readonly deleteWord = signal('');
+  readonly deletingBusy = signal(false);
+  readonly deleteError = signal<string | null>(null);
+
+  cancelDelete() {
+    this.deleting.set(false);
+    this.deleteWord.set('');
+    this.deleteError.set(null);
+  }
+
+  async deleteAccount() {
+    if (this.deletingBusy()) return;
+    this.deletingBusy.set(true);
+    this.deleteError.set(null);
+    try {
+      await this.safety.deleteAccount();
+      this.router.navigate(['/login'], { state: { notice: 'Account eliminato. Ci mancherai! 👋' } });
+    } catch {
+      this.deleteError.set('Non sono riuscito a eliminare l\'account. Riprova tra un attimo.');
+      this.deletingBusy.set(false);
     }
   }
 

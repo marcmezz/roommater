@@ -1,9 +1,10 @@
 import { Component, computed, ElementRef, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { AppShell } from '../../core/app-shell';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth';
 import { MatchesService, MatchSummary, Message } from '../../core/matches';
 import { UnreadService } from '../../core/unread';
+import { REPORT_REASONS, ReportReason, SafetyService } from '../../core/safety';
 
 /** Un messaggio pronto da mostrare */
 interface Bubble {
@@ -53,6 +54,31 @@ export class Chat implements OnInit, OnDestroy {
   readonly loading = signal(true);
   readonly sending = signal(false);
   readonly error = signal<string | null>(null);
+
+  // ---------- Blocca / segnala ----------
+  private safety = inject(SafetyService);
+  private router = inject(Router);
+  readonly reasons = REPORT_REASONS;
+  readonly sheet = signal<'menu' | 'block' | 'report' | null>(null);
+  readonly reason = signal<ReportReason | null>(null);
+  readonly details = signal('');
+  readonly blocking = signal(false);
+  readonly sheetError = signal<string | null>(null);
+
+  /** L'altra parte: la casa se cerco, il cercatore se offro */
+  readonly otherName = computed(() => {
+    const m = this.match();
+    if (!m) return '';
+    return m.iAmSeeker ? m.house.title : m.seeker.display_name;
+  });
+
+  readonly blockNote = computed(() => {
+    const m = this.match();
+    if (!m) return '';
+    return m.iAmSeeker
+      ? 'La chat sparirà per tutti e questa casa non ti comparirà più.'
+      : `La chat sparirà per tutti i coinquilini e ${m.seeker.display_name} non comparirà più tra i candidati della casa.`;
+  });
 
   private stopListening: (() => void) | null = null;
   /**
@@ -145,9 +171,34 @@ export class Chat implements OnInit, OnDestroy {
       this.draft.set('');
       this.add(message);
     } catch {
-      this.error.set('Messaggio non inviato. Riprova.');
+      const still = await this.service.get(match.id).catch(() => match);
+      this.error.set(still ? 'Messaggio non inviato. Riprova.' : 'Questa chat non è più disponibile.');
     } finally {
       this.sending.set(false);
+    }
+  }
+
+  openSheet(s: 'menu' | 'block' | 'report') {
+    this.sheetError.set(null);
+    this.sheet.set(s);
+  }
+
+  closeSheet() {
+    if (!this.blocking()) this.sheet.set(null);
+  }
+
+  async block(reason: ReportReason | null) {
+    const m = this.match();
+    if (!m || this.blocking()) return;
+    this.blocking.set(true);
+    this.sheetError.set(null);
+    try {
+      await this.safety.block(m.house.id, m.seeker.id, reason, this.details().trim());
+      this.unread.refresh();
+      this.router.navigate(['/match'], { state: { notice: reason ? 'Segnalazione inviata, grazie. La chat è stata chiusa.' : 'Fatto: la chat è stata chiusa.' } });
+    } catch {
+      this.sheetError.set('Non ci sono riuscito. Controlla la connessione e riprova.');
+      this.blocking.set(false);
     }
   }
 

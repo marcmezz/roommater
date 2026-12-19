@@ -1,14 +1,17 @@
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth';
 import { InstallBanner } from '../../shared/install-banner';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, InstallBanner],
+  imports: [ReactiveFormsModule, RouterLink, InstallBanner],
   template: `
     <main class="page">
+      @if (notice) {
+        <p class="notice" role="status">{{ notice }}</p>
+      }
       <app-install-banner class="install" />
       <div class="brand">
         <svg width="56" height="56" viewBox="0 0 32 32" aria-hidden="true">
@@ -51,6 +54,10 @@ import { InstallBanner } from '../../shared/install-banner';
           {{ loading() ? 'Un attimo…' : mode() === 'login' ? 'Entra' : 'Registrati' }}
         </button>
 
+        @if (mode() === 'signup') {
+          <p class="legal">Registrandoti dichiari di avere almeno 18 anni e di aver letto l'<a routerLink="/privacy">informativa privacy</a>.</p>
+        }
+
         <p class="switch">
           {{ mode() === 'login' ? 'Prima volta qui?' : 'Hai già un account?' }}
           <button type="button" class="link" (click)="toggleMode()">
@@ -71,6 +78,9 @@ import { InstallBanner } from '../../shared/install-banner';
       padding: 32px 20px;
     }
     .install { display: block; width: 100%; max-width: 400px; }
+    .notice { width: 100%; max-width: 400px; margin: 0; padding: 12px 16px; border-radius: 16px; background: #E3EBDC; color: #3F5634; font-weight: 700; text-align: center; }
+    .legal { margin: -4px 0 0; font-size: 13px; color: var(--rm-hazel); text-align: center; }
+    .legal a { color: var(--rm-terracotta); font-weight: 700; }
     .install:empty { display: none; }
     .brand { text-align: center; }
     .brand h1 { font-size: 36px; margin-top: 8px; }
@@ -126,6 +136,9 @@ import { InstallBanner } from '../../shared/install-banner';
   `,
 })
 export class Login {
+  /** Messaggio di saluto (es. dopo aver eliminato l'account) */
+  readonly notice: string | null = (history.state as { notice?: string } | null)?.notice ?? null;
+
   private auth = inject(AuthService);
   private router = inject(Router);
 

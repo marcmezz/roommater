@@ -220,6 +220,17 @@
       @if (error()) {
         <p class="error-box" role="alert">{{ error() }}</p>
       }
+
+      <!-- ================= ACCOUNT ================= -->
+      <section class="block danger">
+        <h2 class="section-title">Elimina l'account</h2>
+        <p class="block__hint">Cancelliamo il tuo profilo, le foto, i match e i tuoi messaggi. Le case che condividi restano agli altri coinquilini.</p>
+        <button type="button" class="rm-btn danger__btn" (click)="deleting.set(true)">Elimina l'account</button>
+      </section>
+
+      <p class="legal">
+        <a routerLink="/privacy">Privacy</a>
+      </p>
     }
   </div>
 
@@ -237,3 +248,27 @@
 
   <app-bottom-nav />
 </main>
+
+@if (deleting()) {
+  <div class="confirm-backdrop">
+    <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-text">
+      <h2 id="delete-title">Eliminare l'account?</h2>
+      <p id="delete-text">
+        Sparisce tutto: profilo, foto, match e messaggi. Le case dove vivi da solo vengono eliminate, quelle condivise restano agli altri. <strong>Non si può annullare.</strong>
+      </p>
+      <label class="field">
+        <span>Per confermare scrivi <strong>ELIMINA</strong></span>
+        <input type="text" autocapitalize="characters" autocomplete="off" [value]="deleteWord()" (input)="deleteWord.set($any($event.target).value)" />
+      </label>
+      @if (deleteError()) {
+        <p class="error-box" role="alert">{{ deleteError() }}</p>
+      }
+      <div class="confirm__actions">
+        <button type="button" class="rm-btn rm-btn--ghost" [disabled]="deletingBusy()" (click)="cancelDelete()">Annulla</button>
+        <button type="button" class="rm-btn danger__btn danger__btn--solid" [disabled]="deleteWord().trim().toUpperCase() !== 'ELIMINA' || deletingBusy()" (click)="deleteAccount()">
+          {{ deletingBusy() ? 'Elimino…' : 'Elimina per sempre' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

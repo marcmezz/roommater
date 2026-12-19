@@ -4,6 +4,10 @@ import { offererGuard, onboardingGuard, profileCompleteGuard } from './core/prof
 
 export const routes: Routes = [
   {
+    path: 'privacy',
+    loadComponent: () => import('./features/legal/privacy').then((m) => m.Privacy),
+  },
+  {
     path: 'login',
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login').then((m) => m.Login),

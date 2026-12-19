@@ -108,6 +108,16 @@ export class PushService {
     if (sub) await this.supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
   }
 
+  /** Account eliminato: questo dispositivo smette proprio di ricevere notifiche */
+  async unsubscribeDevice(): Promise<void> {
+    try {
+      const sub = await this.currentSubscription();
+      await sub?.unsubscribe();
+    } catch {
+      // pazienza: lato server l'iscrizione è già sparita insieme all'account
+    }
+  }
+
   private async currentSubscription(): Promise<PushSubscription | null> {
     if (isDevMode() || !supportsPush()) return null;
     const registration = await navigator.serviceWorker.getRegistration();
