@@ -13,6 +13,9 @@
 
 .scroll {
   overscroll-behavior: contain;
+  // Mai trascinare di lato, anche se qualcosa sforasse
+  overflow-x: hidden;
+  touch-action: pan-y;
   flex: 1;
   min-height: 0;
   overflow-y: auto;

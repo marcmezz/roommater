@@ -32,12 +32,27 @@ body {
   // Su iPhone, trascinando oltre la fine, non deve rimbalzare tutta la pagina
   // (barra in basso compresa): lo scorrimento resta dentro i contenuti
   overscroll-behavior: none;
+  overflow-x: hidden;
   margin: 0;
   min-height: 100%;
   background: var(--rm-cream);
   color: var(--rm-cocoa);
   font-family: var(--rm-font-body);
   -webkit-font-smoothing: antialiased;
+}
+
+// Su iPhone i campi data hanno una larghezza minima loro e sforano dalle
+// colonne: li rendiamo "normali" come gli altri campi
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  display: block;
+}
+
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
 }
 
 // Schermate "app": pagina bloccata, scorre solo il contenuto (vedi core/app-shell.ts)

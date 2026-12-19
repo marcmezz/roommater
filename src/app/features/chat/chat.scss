@@ -60,6 +60,7 @@
 // ---------- Messaggi ----------
 .messages {
   overscroll-behavior: contain;
+  overflow-x: hidden;
 
   // Con pochi messaggi, i fumetti stanno in basso vicino alla scrittura (come WhatsApp)
   > :first-child {

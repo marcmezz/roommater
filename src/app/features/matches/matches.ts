@@ -60,7 +60,7 @@ import { BottomNav } from '../../shared/bottom-nav';
     .page { height: 100dvh; overflow: hidden; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; }
     .topbar { padding: 20px 20px 8px; }
     .topbar h1 { font-size: 28px; }
-    .list { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px 16px; }
+    .list { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 8px 16px 16px; }
     ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
     .row {
       display: flex; align-items: center; gap: 14px; padding: 12px;
