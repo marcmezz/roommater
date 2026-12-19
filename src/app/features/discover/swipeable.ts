@@ -1,4 +1,4 @@
-import { Directive, ElementRef, inject, output } from '@angular/core';
+import { Directive, ElementRef, inject, input, output } from '@angular/core';
 import { SwipeDirection } from '../../core/feed';
 
 const THRESHOLD = 110; // px oltre i quali lo swipe è deciso
@@ -23,6 +23,8 @@ const FLY_MS = 280;
 })
 export class Swipeable {
   readonly swiped = output<SwipeDirection>();
+  /** Spento (es. mentre sono aperte le info): la card non si trascina */
+  readonly swipeDisabled = input(false);
 
   private el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private startX = 0;
@@ -38,7 +40,7 @@ export class Swipeable {
   }
 
   onDown(event: PointerEvent) {
-    if (this.flying || event.button !== 0) return;
+    if (this.flying || event.button !== 0 || this.swipeDisabled()) return;
     // Col mouse sulla barra di scorrimento si vuole scorrere, non fare swipe
     if (event.pointerType === 'mouse' && this.onScrollbar(event)) return;
     this.dragging = true;

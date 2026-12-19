@@ -85,6 +85,44 @@ export class Discover implements OnInit, OnDestroy {
     }
   }
 
+  // ---------- Pannello info ----------
+  readonly infoOpen = signal(false);
+  private infoStartY = 0;
+
+  openInfo() {
+    this.infoOpen.set(true);
+    // Il focus va al pannello, così Esc lo chiude e chi usa lo screen reader ci arriva
+    setTimeout(() => (document.querySelector('.info') as HTMLElement | null)?.focus());
+  }
+
+  closeInfo() {
+    this.infoOpen.set(false);
+  }
+
+  /** Trascinando il pannello verso il basso (dall'intestazione) si chiude */
+  infoDown(event: PointerEvent) {
+    this.infoStartY = (event.target as HTMLElement).closest('.info__head') ? event.clientY : NaN;
+  }
+
+  infoUp(event: PointerEvent) {
+    if (event.clientY - this.infoStartY > 50) this.closeInfo();
+  }
+
+  /** "Giulia e Luca", "Giulia, Luca e Sara", "Giulia, Luca e altri 2" */
+  mateNames(mates: { display_name: string }[]): string {
+    const names = mates.map((m) => m.display_name);
+    if (names.length <= 1) return names[0] ?? '';
+    if (names.length <= 3) return `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;
+    return `${names.slice(0, 2).join(', ')} e altri ${names.length - 2}`;
+  }
+
+  /** Nella card: prima gli interessi in comune, poi gli altri (max 2) */
+  topInterests(card: SeekerCard): string[] {
+    const shared = card.seeker.interests.filter((i) => this.isShared(i, card.sharedInterests));
+    const others = card.seeker.interests.filter((i) => !this.isShared(i, card.sharedInterests));
+    return [...shared, ...others].slice(0, 2);
+  }
+
   /** Pulsanti Passo / Busso!: animano la card, poi parte decide() */
   press(direction: SwipeDirection) {
     this.swipeable()?.fling(direction);
@@ -97,6 +135,7 @@ export class Discover implements OnInit, OnDestroy {
     // Togliamo subito la card: l'app resta reattiva mentre salviamo
     this.cards.update((list) => list.slice(1));
     this.photoIndex.set(0);
+    this.infoOpen.set(false);
 
     try {
       const { matchId } =

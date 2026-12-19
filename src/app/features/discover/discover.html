@@ -57,7 +57,7 @@
         </div>
       }
       @for (card of top(); track cardKey(card)) {
-        <article class="card card--top" appSwipeable (swiped)="decide(card, $event)">
+        <article class="card card--top" appSwipeable [swipeDisabled]="infoOpen()" (swiped)="decide(card, $event)">
           <span class="stamp stamp--like" aria-hidden="true">BUSSO</span>
           <span class="stamp stamp--pass" aria-hidden="true">PASSO</span>
           <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: card, behind: false }" />
@@ -85,6 +85,7 @@
 </main>
 
 <!-- ================= CONTENUTO DELLA CARD ================= -->
+<!-- La card non scorre: foto grande + riepilogo. Il resto sta nel pannello info. -->
 <ng-template #cardTpl let-card let-behind="behind">
   @if (card.kind === 'house') {
     <!-- Card di una casa (la vede chi cerca) -->
@@ -112,67 +113,26 @@
     </div>
 
     <div class="body">
-      <h1>{{ card.house.title }}</h1>
+      <h1 class="clamp">{{ card.house.title }}</h1>
       <p class="meta">
-        <strong>{{ card.house.rent_monthly }} €</strong> / mese
-        · {{ card.house.bills_included ? 'spese incluse' : 'spese escluse' }}
-        · {{ card.house.room_type }}
+        <strong>{{ card.house.rent_monthly }} €</strong> / mese · {{ card.zoneName ?? 'Torino' }}
       </p>
-      <p class="meta">
-        {{ card.zoneName ?? 'Torino' }}
-        @if (card.house.address_hint) { · {{ card.house.address_hint }} }
-      </p>
-
-
-      @if (card.reasons.length || card.warnings.length) {
-        <div class="why">
-          <h2 class="why__title">{{ card.kind === 'house' ? 'Perché potreste trovarvi bene' : 'Perché potrebbe fare per voi' }}</h2>
-          <ul>
-            @for (r of card.reasons; track r) {
-              <li class="why__ok">{{ r }}</li>
-            }
-            @for (w of card.warnings; track w) {
-              <li class="why__warn">{{ w }}</li>
-            }
-          </ul>
-        </div>
-      }
-
-      @if (card.housemates.length > 0) {
-        <div class="mates">
-          <h2 class="why__title">Chi ci vive</h2>
-          @for (mate of card.housemates; track mate.id) {
-            <div class="mate">
-              <app-avatar [name]="mate.display_name" [url]="mate.avatar_url" [size]="44" />
-              <div class="mate__info">
-                <strong>{{ mate.display_name }}@if (ageFrom(mate.birth_date); as age) {, {{ age }}}</strong>
-                @if (mate.occupation) {
-                  <span class="muted">{{ mate.occupation }}</span>
-                }
-                <div class="mate__tags">
-                  @for (interest of mate.interests.slice(0, 4); track interest) {
-                    <span class="tag tag--small" [class.tag--shared]="isShared(interest, card.sharedInterests)">{{ interest }}</span>
-                  }
-                  @for (tag of habitTags(mate.habits).slice(0, 2); track tag) {
-                    <span class="tag tag--small tag--plain">{{ tag }}</span>
-                  }
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      }
-
-      @if (card.house.description) {
-        <p class="text">{{ card.house.description }}</p>
-      }
-
-      <div class="tags">
-        @for (interest of card.sharedInterests; track interest) {
-          <span class="tag tag--shared">{{ interest }} in comune</span>
+      <ng-container *ngTemplateOutlet="summaryTpl; context: { $implicit: card }" />
+      <div class="foot">
+        @if (card.housemates.length > 0) {
+          <div class="faces">
+            <span class="faces__stack">
+              @for (mate of card.housemates.slice(0, 3); track mate.id) {
+                <app-avatar [name]="mate.display_name" [url]="mate.avatar_url" [size]="30" />
+              }
+            </span>
+            <span class="faces__names clamp">{{ mateNames(card.housemates) }}</span>
+          </div>
+        } @else {
+          <span></span>
         }
-        @for (tag of houseTags(card); track tag) {
-          <span class="tag">{{ tag }}</span>
+        @if (!behind) {
+          <ng-container *ngTemplateOutlet="infoBtnTpl" />
         }
       </div>
     </div>
@@ -193,47 +153,165 @@
     </div>
 
     <div class="body">
-      <h1>
+      <h1 class="clamp">
         {{ card.seeker.display_name }}@if (ageFrom(card.seeker.birth_date); as age) {, {{ age }}}
       </h1>
-      @if (card.seeker.occupation) {
-        <p class="meta">{{ card.seeker.occupation }}</p>
-      }
-      <p class="meta">
-        Budget fino a <strong>{{ card.seeker.budget_max }} €</strong>
-        @if (card.seeker.move_in_from) { · da {{ monthYear(card.seeker.move_in_from) }} }
+      <p class="meta clamp">
+        @if (card.seeker.occupation) { {{ card.seeker.occupation }} · }
+        fino a <strong>{{ card.seeker.budget_max }} €</strong>
       </p>
-
-      @if (card.reasons.length || card.warnings.length) {
-        <div class="why">
-          <h2 class="why__title">{{ card.kind === 'house' ? 'Perché potreste trovarvi bene' : 'Perché potrebbe fare per voi' }}</h2>
-          <ul>
-            @for (r of card.reasons; track r) {
-              <li class="why__ok">{{ r }}</li>
-            }
-            @for (w of card.warnings; track w) {
-              <li class="why__warn">{{ w }}</li>
-            }
-          </ul>
+      <ng-container *ngTemplateOutlet="summaryTpl; context: { $implicit: card }" />
+      <div class="foot">
+        <div class="mini-tags">
+          @for (interest of topInterests(card); track interest) {
+            <span class="tag tag--small" [class.tag--shared]="isShared(interest, card.sharedInterests)">{{ interest }}</span>
+          }
         </div>
-      }
-
-      @if (card.seeker.bio) {
-        <p class="text">{{ card.seeker.bio }}</p>
-      }
-
-      <div class="tags">
-        @for (interest of card.seeker.interests; track interest) {
-          <span class="tag" [class.tag--shared]="isShared(interest, card.sharedInterests)">{{ interest }}</span>
-        }
-      </div>
-      <div class="tags">
-        @for (tag of habitTags(card.seeker.habits); track tag) {
-          <span class="tag tag--plain">{{ tag }}</span>
+        @if (!behind) {
+          <ng-container *ngTemplateOutlet="infoBtnTpl" />
         }
       </div>
     </div>
   }
+
+  <!-- Pannello info: sale sopra la card -->
+  @if (!behind && infoOpen()) {
+    <div class="info-backdrop" (click)="closeInfo()"></div>
+    <section
+      class="info"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="info-title"
+      tabindex="-1"
+      (keydown.escape)="closeInfo()"
+      (pointerdown)="infoDown($event)"
+      (pointerup)="infoUp($event)"
+    >
+      <header class="info__head">
+        <span class="info__grip" aria-hidden="true"></span>
+        <h2 id="info-title">{{ card.kind === 'house' ? card.house.title : card.seeker.display_name }}</h2>
+        <button type="button" class="info__close" aria-label="Chiudi le info" (click)="closeInfo()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+
+      <div class="info__body">
+        @if (card.kind === 'house') {
+          <p class="meta">
+            <strong>{{ card.house.rent_monthly }} €</strong> / mese
+            · {{ card.house.bills_included ? 'spese incluse' : 'spese escluse' }}
+            · {{ card.house.room_type }}
+          </p>
+          <p class="meta">
+            {{ card.zoneName ?? 'Torino' }}
+            @if (card.house.address_hint) { · {{ card.house.address_hint }} }
+            @if (card.house.available_from) { · libera da {{ monthYear(card.house.available_from) }} }
+          </p>
+        } @else {
+          <p class="meta">
+            @if (card.seeker.occupation) { {{ card.seeker.occupation }} · }
+            budget fino a <strong>{{ card.seeker.budget_max }} €</strong>
+            @if (card.seeker.move_in_from) { · da {{ monthYear(card.seeker.move_in_from) }} }
+          </p>
+        }
+
+        @if (card.reasons.length || card.warnings.length) {
+          <div class="why">
+            <h3 class="why__title">{{ card.kind === 'house' ? 'Perché potreste trovarvi bene' : 'Perché potrebbe fare per voi' }}</h3>
+            <ul>
+              @for (r of card.reasons; track r) {
+                <li class="why__ok">{{ r }}</li>
+              }
+              @for (w of card.warnings; track w) {
+                <li class="why__warn">{{ w }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (card.kind === 'house') {
+          @if (card.house.description) {
+            <p class="text">{{ card.house.description }}</p>
+          }
+
+          @if (card.housemates.length > 0) {
+            <div class="mates">
+              <h3 class="why__title">Chi ci vive</h3>
+              @for (mate of card.housemates; track mate.id) {
+                <div class="mate">
+                  <app-avatar [name]="mate.display_name" [url]="mate.avatar_url" [size]="44" />
+                  <div class="mate__info">
+                    <strong>{{ mate.display_name }}@if (ageFrom(mate.birth_date); as age) {, {{ age }}}</strong>
+                    @if (mate.occupation) {
+                      <span class="muted">{{ mate.occupation }}</span>
+                    }
+                    <div class="mate__tags">
+                      @for (interest of mate.interests; track interest) {
+                        <span class="tag tag--small" [class.tag--shared]="isShared(interest, card.sharedInterests)">{{ interest }}</span>
+                      }
+                      @for (tag of habitTags(mate.habits); track tag) {
+                        <span class="tag tag--small tag--plain">{{ tag }}</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <div>
+            <h3 class="why__title">La casa</h3>
+            <div class="tags">
+              @for (tag of houseTags(card); track tag) {
+                <span class="tag">{{ tag }}</span>
+              }
+            </div>
+          </div>
+        } @else {
+          @if (card.seeker.bio) {
+            <p class="text">{{ card.seeker.bio }}</p>
+          }
+          <div>
+            <h3 class="why__title">Interessi</h3>
+            <div class="tags">
+              @for (interest of card.seeker.interests; track interest) {
+                <span class="tag" [class.tag--shared]="isShared(interest, card.sharedInterests)">{{ interest }}</span>
+              }
+            </div>
+          </div>
+          <div>
+            <h3 class="why__title">In casa</h3>
+            <div class="tags">
+              @for (tag of habitTags(card.seeker.habits); track tag) {
+                <span class="tag tag--plain">{{ tag }}</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</ng-template>
+
+<!-- Riepilogo nella card: i 2 motivi migliori e, se c'è, il primo attrito -->
+<ng-template #summaryTpl let-card>
+  @if (card.reasons.length || card.warnings.length) {
+    <ul class="summary">
+      @for (r of card.reasons.slice(0, card.warnings.length ? 1 : 2); track r) {
+        <li class="why__ok clamp">{{ r }}</li>
+      }
+      @if (card.warnings.length) {
+        <li class="why__warn clamp">{{ card.warnings[0] }}</li>
+      }
+    </ul>
+  }
+</ng-template>
+
+<ng-template #infoBtnTpl>
+  <button type="button" class="info-btn" (click)="openInfo()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M12 11v6M12 7.5v.01" /></svg>
+    Espandi info
+  </button>
 </ng-template>
 
 <!-- ================= È UN MATCH! ================= -->
