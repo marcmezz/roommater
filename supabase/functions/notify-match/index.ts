@@ -4,7 +4,8 @@
 // La chiamano due Database Webhook:
 //   - nuova riga in "matches"  → "È un match!" al cercatore e ai coinquilini
 //   - nuova riga in "messages" → il messaggio a tutti gli altri della chat
-//     (mai a chi scrive, e non a chi ha la chat aperta in questo momento)
+//     (mai a chi scrive, e non a chi ha la chat aperta in questo momento:
+//     l'app lo segnala con match_reads.active_until)
 //
 // Segreti da impostare su Supabase (Edge Functions → Secrets):
 //   VAPID_PRIVATE_JWK  la chiave privata VAPID (il JSON stampato da: npx @pushforge/builder vapid)
@@ -48,12 +49,9 @@ interface Outgoing {
   title: string;
   body: string;
   url: string;
-  /** Notifiche con lo stesso tag si sostituiscono invece di accumularsi */
+  /** Identificativo della notifica: con lo stesso tag una nuova sostituisce la vecchia */
   tag: string;
 }
-
-/** Chi ha letto la chat negli ultimi 45 secondi la sta guardando: niente push */
-const READING_WINDOW_MS = 45_000;
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
@@ -159,12 +157,11 @@ async function forNewMessage(message: MessageRecord): Promise<Outgoing[]> {
   const everyone = [match.seeker_id as string, ...ctx.memberIds];
 
   // Tutti tranne chi ha scritto e chi ha la chat aperta in questo momento
-  const since = new Date(Date.now() - READING_WINDOW_MS).toISOString();
   const { data: reading, error: readsError } = await supabase
     .from('match_reads')
     .select('profile_id')
     .eq('match_id', message.match_id)
-    .gte('last_read_at', since);
+    .gt('active_until', new Date().toISOString());
   if (readsError) throw readsError;
   const busy = new Set([message.sender_id, ...(reading ?? []).map((r) => r.profile_id as string)]);
   const recipients = everyone.filter((id) => !busy.has(id));
@@ -176,7 +173,8 @@ async function forNewMessage(message: MessageRecord): Promise<Outgoing[]> {
       title: `${sender} · ${ctx.houseTitle}`,
       body: shorten(message.body, 140),
       url: `/chat/${message.match_id}`,
-      tag: `chat-${message.match_id}`,
+      // Una notifica per messaggio (il telefono le raggruppa comunque sotto Roommater)
+      tag: `msg-${message.id}`,
     },
   ];
 }
@@ -205,7 +203,6 @@ async function deliver(outgoing: Outgoing[]): Promise<{ sent: number; removed: n
           icon: '/icons/icon-192x192.png',
           badge: '/icons/icon-96x96.png',
           tag: item.tag,
-          renotify: true, // stessa chat: sostituisce la notifica ma vibra di nuovo
           data: {
             onActionClick: {
               default: { operation: 'navigateLastFocusedOrOpen', url: item.url },

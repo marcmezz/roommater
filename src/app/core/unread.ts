@@ -60,7 +60,11 @@ export class UnreadService {
     await setBadge(ids.size);
   }
 
-  /** Ho aperto la chat di questo match */
+  /**
+   * Sono dentro la chat di questo match: la segno come letta e dico al server
+   * che la sto guardando per i prossimi 30 secondi (niente notifiche dei messaggi).
+   * La chat lo ripete ogni 15 secondi finché resta aperta.
+   */
   async markRead(matchId: string): Promise<void> {
     if (!this.userId) return;
     if (this.ids().has(matchId)) {
@@ -69,12 +73,26 @@ export class UnreadService {
       this.ids.set(next);
       setBadge(next.size);
     }
+    const now = Date.now();
+    await this.supabase.from('match_reads').upsert(
+      {
+        match_id: matchId,
+        profile_id: this.userId,
+        last_read_at: new Date(now).toISOString(),
+        active_until: new Date(now + 30_000).toISOString(),
+      },
+      { onConflict: 'match_id,profile_id' },
+    );
+  }
+
+  /** Sono uscito dalla chat (o ho messo l'app in background): le notifiche ripartono subito */
+  async leaveChat(matchId: string): Promise<void> {
+    if (!this.userId) return;
     await this.supabase
       .from('match_reads')
-      .upsert(
-        { match_id: matchId, profile_id: this.userId, last_read_at: new Date().toISOString() },
-        { onConflict: 'match_id,profile_id' },
-      );
+      .update({ active_until: null })
+      .eq('match_id', matchId)
+      .eq('profile_id', this.userId);
   }
 
   /** Raggruppa più eventi ravvicinati in un solo aggiornamento */

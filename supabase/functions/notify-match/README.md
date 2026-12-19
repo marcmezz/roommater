@@ -2,15 +2,15 @@
 
 Due **Database Webhook** chiamano questa Edge Function:
 - **nuova riga in `matches`** → *"È un match!"* al cercatore e a tutti i coinquilini;
-- **nuova riga in `messages`** → il messaggio a tutti gli altri della chat, mai a chi scrive. Chi ha la chat aperta in quel momento non viene avvisato: l'app segna la chat come letta ogni 20 secondi, e la funzione salta chi l'ha letta negli ultimi 45.
+- **nuova riga in `messages`** → il messaggio a tutti gli altri della chat, mai a chi scrive. Chi ha la chat aperta in quel momento non viene avvisato: mentre la chat è aperta l'app imposta `match_reads.active_until` (adesso + 30 secondi, rinnovato ogni 15) e lo azzera quando esci o metti l'app in background.
 
-Le notifiche della stessa chat si sostituiscono a vicenda (tag `chat-<id>`) invece di accumularsi. Toccandole si apre la chat.
+Ogni messaggio ha la sua notifica (il telefono le raggruppa sotto Roommater). Toccandola si apre la chat.
 
 La cifratura delle notifiche (RFC 8291, `aes128gcm`) e la firma VAPID (RFC 8292) sono scritte a mano con le Web Crypto API, senza librerie: funzionano su Chrome, Firefox, Edge e Safari/iPhone.
 
 ## Installazione (una volta sola)
 
-1. **Database**: esegui `supabase/migrations/0004_push.sql` nello SQL Editor.
+1. **Database**: esegui `supabase/migrations/0004_push.sql` (e, per i messaggi, `0005_unread.sql` e `0007_chat_presence.sql`) nello SQL Editor.
 
 2. **Chiavi VAPID**: dal terminale
    ```bash
