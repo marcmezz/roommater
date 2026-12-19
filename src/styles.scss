@@ -32,13 +32,20 @@ body {
   // Su iPhone, trascinando oltre la fine, non deve rimbalzare tutta la pagina
   // (barra in basso compresa): lo scorrimento resta dentro i contenuti
   overscroll-behavior: none;
-  overflow-x: hidden;
   margin: 0;
   min-height: 100%;
   background: var(--rm-cream);
   color: var(--rm-cocoa);
   font-family: var(--rm-font-body);
   -webkit-font-smoothing: antialiased;
+}
+
+// Niente sbordamenti di lato. "clip" e non "hidden": hidden trasformerebbe il
+// body in un secondo contenitore di scorrimento, e allora le barre appiccicose
+// (intestazione, "Salva") smettono di funzionare e su Mac la barra di
+// scorrimento si inceppa.
+body {
+  overflow-x: clip;
 }
 
 // Su iPhone i campi data hanno una larghezza minima loro e sforano dalle

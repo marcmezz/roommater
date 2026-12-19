@@ -39,6 +39,8 @@ export class Swipeable {
 
   onDown(event: PointerEvent) {
     if (this.flying || event.button !== 0) return;
+    // Col mouse sulla barra di scorrimento si vuole scorrere, non fare swipe
+    if (event.pointerType === 'mouse' && this.onScrollbar(event)) return;
     this.dragging = true;
     this.moved = false;
     this.startX = event.clientX;
@@ -94,6 +96,23 @@ export class Swipeable {
     this.el.style.transition = `transform ${FLY_MS}ms ease-in`;
     this.apply(sign * (window.innerWidth + 200), this.dy * 0.15);
     setTimeout(() => this.swiped.emit(direction), FLY_MS);
+  }
+
+  /**
+   * Il puntatore è sulla barra di scorrimento di una zona che scorre dentro
+   * la card? Su Mac le barre sono "a scomparsa" e non occupano spazio,
+   * quindi usiamo una fascia fissa lungo il bordo destro.
+   */
+  private onScrollbar(event: PointerEvent): boolean {
+    const EDGE = 16;
+    let node = event.target as HTMLElement | null;
+    while (node && node !== this.el.parentElement) {
+      const style = getComputedStyle(node);
+      const scrolls = /(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight;
+      if (scrolls && event.clientX >= node.getBoundingClientRect().right - EDGE) return true;
+      node = node.parentElement;
+    }
+    return false;
   }
 
   private apply(x: number, y: number) {
