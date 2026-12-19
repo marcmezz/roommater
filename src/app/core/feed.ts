@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
+import { computeAffinity } from './affinity';
 import { AuthService } from './auth';
-import { House, HouseRules } from './house';
+import { House } from './house';
 import { Habits, Profile } from './profile';
 import { SupabaseService } from './supabase';
 
@@ -25,6 +26,8 @@ export interface HouseCard {
   housemates: Housemate[];
   sharedInterests: string[];
   affinity: number;
+  reasons: string[];
+  warnings: string[];
 }
 
 /** Card vista dalla casa: un cercatore */
@@ -33,9 +36,16 @@ export interface SeekerCard {
   seeker: Profile;
   sharedInterests: string[];
   affinity: number;
+  reasons: string[];
+  warnings: string[];
 }
 
 export type FeedCard = HouseCard | SeekerCard;
+
+/** Quante card chiediamo al database per volta (poi le ordiniamo per affinità) */
+const FEED_SIZE = 50;
+
+const byAffinity = (a: { affinity: number }, b: { affinity: number }) => b.affinity - a.affinity;
 
 @Injectable({ providedIn: 'root' })
 export class FeedService {
@@ -44,7 +54,8 @@ export class FeedService {
 
   /** Case da mostrare al cercatore loggato */
   async seekerFeed(me: Profile): Promise<HouseCard[]> {
-    const { data, error } = await this.supabase.rpc('get_seeker_feed', { p_limit: 20 });
+    // Ne prendiamo un po' di più e mostriamo prima le più compatibili
+    const { data, error } = await this.supabase.rpc('get_seeker_feed', { p_limit: FEED_SIZE });
     if (error) throw error;
     const houses = (data ?? []) as House[];
     if (houses.length === 0) return [];
@@ -52,30 +63,34 @@ export class FeedService {
     const ids = houses.map((h) => h.id);
     const [members, zones] = await Promise.all([this.housematesOf(ids), this.zoneNames()]);
 
-    return houses.map((house) => {
-      const housemates = members.get(house.id) ?? [];
-      return {
-        kind: 'house' as const,
-        house,
-        zoneName: house.zone_id ? (zones.get(house.zone_id) ?? null) : null,
-        housemates,
-        ...affinityWithHouse(me, house, housemates),
-      };
-    });
+    return houses
+      .map((house) => {
+        const housemates = members.get(house.id) ?? [];
+        return {
+          kind: 'house' as const,
+          house,
+          zoneName: house.zone_id ? (zones.get(house.zone_id) ?? null) : null,
+          housemates,
+          ...computeAffinity(me, house, housemates, 'seeker'),
+        };
+      })
+      .sort(byAffinity);
   }
 
   /** Cercatori da mostrare a un coinquilino, per una sua casa */
   async houseFeed(houseId: string, me: Profile, house: House): Promise<SeekerCard[]> {
-    const { data, error } = await this.supabase.rpc('get_house_feed', { p_house: houseId, p_limit: 20 });
+    const { data, error } = await this.supabase.rpc('get_house_feed', { p_house: houseId, p_limit: FEED_SIZE });
     if (error) throw error;
     const seekers = (data ?? []) as Profile[];
 
     const members = (await this.housematesOf([houseId])).get(houseId) ?? [];
-    return seekers.map((seeker) => ({
-      kind: 'seeker' as const,
-      seeker,
-      ...affinityWithHouse(seeker, house, members.length ? members : [toHousemate(me)]),
-    }));
+    return seekers
+      .map((seeker) => ({
+        kind: 'seeker' as const,
+        seeker,
+        ...computeAffinity(seeker, house, members.length ? members : [toHousemate(me)], 'house'),
+      }))
+      .sort(byAffinity);
   }
 
   /**
@@ -150,58 +165,6 @@ function toHousemate(p: Profile): Housemate {
     interests: p.interests,
     habits: p.habits,
   };
-}
-
-/**
- * Affinità semplice, da 40% a 99%: conta gli interessi in comune e quanto le
- * abitudini del cercatore combaciano con le regole della casa e con i
- * coinquilini. Più avanti la sostituiremo con l'AI.
- */
-export function affinityWithHouse(
-  seeker: Pick<Profile, 'interests' | 'habits'>,
-  house: Pick<House, 'house_rules'>,
-  housemates: Housemate[],
-): { sharedInterests: string[]; affinity: number } {
-  const theirInterests = new Set(housemates.flatMap((h) => h.interests.map((i) => i.toLowerCase())));
-  const sharedInterests = seeker.interests.filter((i) => theirInterests.has(i.toLowerCase()));
-
-  let score = 0;
-  let max = 0;
-
-  // Interessi: fino a 3 in comune contano pieno
-  max += 3;
-  score += Math.min(sharedInterests.length, 3);
-
-  // Regole della casa
-  const rules: Partial<HouseRules> = house.house_rules ?? {};
-  const h: Partial<Habits> = seeker.habits ?? {};
-  if (rules.fumo !== undefined && h.fumo !== undefined) {
-    max += 2;
-    if (!h.fumo || rules.fumo) score += 2;
-  }
-  if (rules.animali !== undefined && h.animali !== undefined) {
-    max += 2;
-    if (!h.animali || rules.animali) score += 2;
-  }
-  if (rules.ospiti && h.ospiti) {
-    max += 1;
-    if (rules.ospiti === h.ospiti) score += 1;
-  }
-
-  // Abitudini dei coinquilini
-  for (const mate of housemates) {
-    if (mate.habits?.pulizia !== undefined && h.pulizia !== undefined) {
-      max += 1;
-      score += Math.max(0, 1 - Math.abs(mate.habits.pulizia - h.pulizia) / 2);
-    }
-    if (mate.habits?.orari && h.orari) {
-      max += 1;
-      if (mate.habits.orari === h.orari || mate.habits.orari === 'flessibile' || h.orari === 'flessibile') score += 1;
-    }
-  }
-
-  const ratio = max > 0 ? score / max : 0.5;
-  return { sharedInterests, affinity: Math.round(40 + ratio * 59) };
 }
 
 /** Età da una data di nascita (yyyy-mm-dd) */

@@ -122,7 +122,12 @@
           }
         }
         @if (sheetError()) {
-          <p class="error-box" role="alert">{{ sheetError() }}</p>
+          <p class="error-box" role="alert">
+            {{ sheetError() }}
+            @if (sheetCode()) {
+              <small class="error-code">{{ sheetCode() }}</small>
+            }
+          </p>
         }
       </div>
     </div>

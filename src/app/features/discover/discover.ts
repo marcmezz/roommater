@@ -7,6 +7,8 @@ import { House, HouseService } from '../../core/house';
 import { InviteService } from '../../core/invites';
 import { ProfileService } from '../../core/profile';
 import { PushService } from '../../core/push';
+import { errorCode } from '../../core/errors';
+import { REPORT_REASONS, ReportReason, SafetyService } from '../../core/safety';
 import { Avatar, avatarColor } from '../../shared/avatar';
 import { BottomNav } from '../../shared/bottom-nav';
 import { InstallBanner } from '../../shared/install-banner';
@@ -151,7 +153,8 @@ export class Discover implements OnInit, OnDestroy {
   }
 
   /** Le abitudini del cercatore, in etichette brevi */
-  habitTags(habits: SeekerCard['seeker']['habits']): string[] {
+  habitTags(habits: SeekerCard['seeker']['habits'] | null | undefined): string[] {
+    if (!habits) return [];
     const tags: string[] = [];
     const pulizia = ['', 'Zen sul disordine', 'Easy', 'Ordine nella media', 'Preciso', 'Maniaco dell\'ordine'];
     if (habits.pulizia) tags.push(pulizia[habits.pulizia]);
@@ -163,6 +166,57 @@ export class Discover implements OnInit, OnDestroy {
     if (habits.animali === true) tags.push('Ha animali');
     if (habits.ospiti === 'spesso') tags.push('Ospiti spesso');
     return tags;
+  }
+
+  // ---------- Segnala dalla card ----------
+  private safety = inject(SafetyService);
+  readonly reasons = REPORT_REASONS;
+  readonly reporting = signal<FeedCard | null>(null);
+  readonly reason = signal<ReportReason | null>(null);
+  readonly details = signal('');
+  readonly reportBusy = signal(false);
+  readonly reportError = signal<string | null>(null);
+  readonly reportCode = signal<string | null>(null);
+  readonly notice = signal<string | null>(null);
+
+  openReport(card: FeedCard) {
+    this.reason.set(null);
+    this.details.set('');
+    this.reportError.set(null);
+    this.reportCode.set(null);
+    this.reporting.set(card);
+  }
+
+  closeReport() {
+    if (!this.reportBusy()) this.reporting.set(null);
+  }
+
+  async sendReport(card: FeedCard) {
+    const me = this.profiles.profile();
+    const reason = this.reason();
+    if (!me || !reason || this.reportBusy()) return;
+    const houseId = card.kind === 'house' ? card.house.id : this.myHouse()?.id;
+    const seekerId = card.kind === 'house' ? me.id : card.seeker.id;
+    if (!houseId) return;
+
+    this.reportBusy.set(true);
+    this.reportError.set(null);
+    this.reportCode.set(null);
+    try {
+      await this.safety.block(houseId, seekerId, reason, this.details().trim());
+      // Via la card dal mazzo
+      this.cards.update((list) => list.filter((c) => this.cardKey(c) !== this.cardKey(card)));
+      this.photoIndex.set(0);
+      this.reporting.set(null);
+      this.notice.set('Segnalazione inviata, grazie! Non la vedrai più.');
+      setTimeout(() => this.notice.set(null), 4000);
+      if (this.cards().length === 0) await this.load();
+    } catch (e) {
+      this.reportCode.set(errorCode(e));
+      this.reportError.set('Non ci sono riuscito. Controlla la connessione e riprova.');
+    } finally {
+      this.reportBusy.set(false);
+    }
   }
 
   closeMatch() {

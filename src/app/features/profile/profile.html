@@ -95,6 +95,11 @@
           <label class="field">
             <span>Data di nascita</span>
             <input type="date" formControlName="birthDate" />
+            @if (form.controls.birthDate.hasError('underage')) {
+              <small class="hint">Roommater è riservato ai maggiorenni</small>
+            } @else if (form.controls.birthDate.invalid) {
+              <small class="hint">Data non valida</small>
+            }
           </label>
           <label class="field">
             <span>Cosa fai</span>
@@ -261,7 +266,12 @@
         <input type="text" autocapitalize="characters" autocomplete="off" [value]="deleteWord()" (input)="deleteWord.set($any($event.target).value)" />
       </label>
       @if (deleteError()) {
-        <p class="error-box" role="alert">{{ deleteError() }}</p>
+        <p class="error-box" role="alert">
+          {{ deleteError() }}
+          @if (deleteCode()) {
+            <small class="error-code">{{ deleteCode() }}</small>
+          }
+        </p>
       }
       <div class="confirm__actions">
         <button type="button" class="rm-btn rm-btn--ghost" [disabled]="deletingBusy()" (click)="cancelDelete()">Annulla</button>

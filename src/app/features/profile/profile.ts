@@ -8,6 +8,8 @@ import { InviteService } from '../../core/invites';
 import { Habits, ProfileService, Zone } from '../../core/profile';
 import { PushService } from '../../core/push';
 import { SafetyService } from '../../core/safety';
+import { errorCode } from '../../core/errors';
+import { adultValidator } from '../../shared/validators';
 import { InstallService } from '../../core/install';
 import { Avatar } from '../../shared/avatar';
 import { BottomNav } from '../../shared/bottom-nav';
@@ -43,7 +45,7 @@ export class ProfilePage implements OnInit, OnDestroy {
 
   readonly form = this.fb.group({
     displayName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(40)]],
-    birthDate: [''],
+    birthDate: ['', adultValidator],
     occupation: ['', Validators.maxLength(60)],
     bio: ['', Validators.maxLength(500)],
     budgetMax: [450, [Validators.min(100), Validators.max(3000)]],
@@ -223,6 +225,7 @@ export class ProfilePage implements OnInit, OnDestroy {
   readonly deleteWord = signal('');
   readonly deletingBusy = signal(false);
   readonly deleteError = signal<string | null>(null);
+  readonly deleteCode = signal<string | null>(null);
 
   cancelDelete() {
     this.deleting.set(false);
@@ -234,10 +237,12 @@ export class ProfilePage implements OnInit, OnDestroy {
     if (this.deletingBusy()) return;
     this.deletingBusy.set(true);
     this.deleteError.set(null);
+    this.deleteCode.set(null);
     try {
       await this.safety.deleteAccount();
       this.router.navigate(['/login'], { state: { notice: 'Account eliminato. Ci mancherai! 👋' } });
-    } catch {
+    } catch (e) {
+      this.deleteCode.set(errorCode(e));
       this.deleteError.set('Non sono riuscito a eliminare l\'account. Riprova tra un attimo.');
       this.deletingBusy.set(false);
     }

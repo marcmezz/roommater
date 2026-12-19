@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth';
 import { InstallBanner } from '../../shared/install-banner';
 
@@ -20,6 +20,7 @@ import { InstallBanner } from '../../shared/install-banner';
         </svg>
         <h1>Roommater</h1>
         <p class="tagline">La casa giusta, con le persone giuste.</p>
+        <a routerLink="/benvenuto" class="what">Cos'è Roommater?</a>
       </div>
 
       <form class="card" [formGroup]="form" (ngSubmit)="submit()">
@@ -84,6 +85,7 @@ import { InstallBanner } from '../../shared/install-banner';
     .install:empty { display: none; }
     .brand { text-align: center; }
     .brand h1 { font-size: 36px; margin-top: 8px; }
+    .what { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 800; color: var(--rm-terracotta); }
     .tagline { margin: 6px 0 0; color: var(--rm-hazel); font-size: 16px; font-weight: 600; }
     .card {
       width: 100%;
@@ -142,7 +144,10 @@ export class Login {
   private auth = inject(AuthService);
   private router = inject(Router);
 
-  mode = signal<'login' | 'signup'>('login');
+  // Dalla pagina di presentazione "Inizia" arriva con ?registrati
+  mode = signal<'login' | 'signup'>(
+    inject(ActivatedRoute).snapshot.queryParamMap.has('registrati') ? 'signup' : 'login',
+  );
   loading = signal(false);
   error = signal<string | null>(null);
 

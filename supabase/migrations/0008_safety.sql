@@ -9,6 +9,7 @@
 --  3. Case "sane": se esce l'ultimo admin ne nomina un altro; se esce
 --     l'ultimo coinquilino la casa viene eliminata; se il creatore della
 --     casa cancella l'account la casa NON sparisce per gli altri.
+-- Si può rilanciare senza errori (è quella eseguita su Supabase in 3 pezzi).
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -17,7 +18,7 @@
 
 -- Prima: cancellare l'account del creatore cancellava l'intera casa
 alter table public.houses alter column created_by drop not null;
-alter table public.houses drop constraint houses_created_by_fkey;
+alter table public.houses drop constraint if exists houses_created_by_fkey;
 alter table public.houses
   add constraint houses_created_by_fkey
   foreign key (created_by) references public.profiles (id) on delete set null;
@@ -43,6 +44,7 @@ begin
   return null;
 end $$;
 
+drop trigger if exists house_members_after_leave on public.house_members;
 create trigger house_members_after_leave
   after delete on public.house_members
   for each row execute function public.after_member_left();
@@ -50,7 +52,7 @@ create trigger house_members_after_leave
 -- ---------------------------------------------------------------------
 -- 1. Blocchi e segnalazioni
 -- ---------------------------------------------------------------------
-create table public.blocks (
+create table if not exists public.blocks (
   house_id    uuid not null references public.houses (id) on delete cascade,
   seeker_id   uuid not null references public.profiles (id) on delete cascade,
   blocked_by  uuid references public.profiles (id) on delete set null,
@@ -61,7 +63,7 @@ create table public.blocks (
 -- Nessuna regola di lettura: nessuno può scoprire chi l'ha bloccato
 alter table public.blocks enable row level security;
 
-create table public.reports (
+create table if not exists public.reports (
   id               bigint generated always as identity primary key,
   reporter_id      uuid references public.profiles (id) on delete set null,
   -- chi è stato segnalato: la casa (se segnala il cercatore) o il cercatore

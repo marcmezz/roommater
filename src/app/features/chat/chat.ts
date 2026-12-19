@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth';
 import { MatchesService, MatchSummary, Message } from '../../core/matches';
 import { UnreadService } from '../../core/unread';
+import { errorCode } from '../../core/errors';
 import { REPORT_REASONS, ReportReason, SafetyService } from '../../core/safety';
 
 /** Un messaggio pronto da mostrare */
@@ -64,6 +65,7 @@ export class Chat implements OnInit, OnDestroy {
   readonly details = signal('');
   readonly blocking = signal(false);
   readonly sheetError = signal<string | null>(null);
+  readonly sheetCode = signal<string | null>(null);
 
   /** L'altra parte: la casa se cerco, il cercatore se offro */
   readonly otherName = computed(() => {
@@ -180,6 +182,7 @@ export class Chat implements OnInit, OnDestroy {
 
   openSheet(s: 'menu' | 'block' | 'report') {
     this.sheetError.set(null);
+    this.sheetCode.set(null);
     this.sheet.set(s);
   }
 
@@ -192,11 +195,13 @@ export class Chat implements OnInit, OnDestroy {
     if (!m || this.blocking()) return;
     this.blocking.set(true);
     this.sheetError.set(null);
+    this.sheetCode.set(null);
     try {
       await this.safety.block(m.house.id, m.seeker.id, reason, this.details().trim());
       this.unread.refresh();
       this.router.navigate(['/match'], { state: { notice: reason ? 'Segnalazione inviata, grazie. La chat è stata chiusa.' : 'Fatto: la chat è stata chiusa.' } });
-    } catch {
+    } catch (e) {
+      this.sheetCode.set(errorCode(e));
       this.sheetError.set('Non ci sono riuscito. Controlla la connessione e riprova.');
       this.blocking.set(false);
     }

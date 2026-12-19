@@ -276,30 +276,138 @@
   line-height: 1.45;
 }
 
+// ---------- Chi ci vive / perché vi trovate ----------
 .mates {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 10px;
-  margin-top: 4px;
+  margin-top: 6px;
+}
 
-  p {
-    margin: 0;
+.mate {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.mate__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .muted {
+    font-size: 13px;
+  }
+}
+
+.mate__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.why {
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--rm-cream);
+
+  ul {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  li {
+    position: relative;
+    padding-left: 24px;
     font-size: 14px;
+    font-weight: 700;
     line-height: 1.35;
   }
-}
 
-.avatars {
-  display: flex;
-  flex-shrink: 0;
-}
-
-.avatars {
-  --avatar-border: 2px solid var(--rm-surface);
-
-  app-avatar + app-avatar {
-    margin-left: -10px;
+  li::before {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 18px;
+    text-align: center;
   }
+}
+
+.why__title {
+  margin: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--rm-hazel);
+}
+
+.why__ok {
+  color: #3F5634;
+
+  &::before {
+    content: '✓';
+    color: var(--rm-sage);
+  }
+}
+
+.why__warn {
+  color: #8A4B12;
+
+  &::before {
+    content: '!';
+    color: #C27C2C;
+    font-weight: 900;
+  }
+}
+
+.tag--small {
+  padding: 3px 9px;
+  font-size: 12px;
+}
+
+.badge--high {
+  background: var(--rm-sage);
+  color: #FFFDF9;
+}
+
+.flag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 253, 249, 0.9);
+  color: var(--rm-hazel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.notice {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #E3EBDC;
+  color: #3F5634;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .tags {
