@@ -12,7 +12,7 @@
   <app-install-banner class="install" />
 
   @if (!isSeeker() && myHouse()) {
-    <p class="context">Candidati per <strong>{{ myHouse()!.title }}</strong></p>
+    <p class="context">Chi bussa a <strong>{{ myHouse()!.title }}</strong></p>
     @if (!myHouse()!.is_active) {
       <p class="paused-note context">
         Il vostro annuncio è in pausa: i cercatori non vi vedono.
