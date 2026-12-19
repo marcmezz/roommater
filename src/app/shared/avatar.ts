@@ -29,17 +29,27 @@ export function avatarColor(name: string): string {
     }
   `,
   styles: `
-    :host { display: inline-flex; flex-shrink: 0; }
-    img, span {
+    // Il bordo e il ritaglio stanno sul contenitore, non sulla foto: Safari,
+    // con bordo + angoli tondi + object-fit sulla stessa <img>, la disegna storta
+    :host {
+      display: inline-flex;
+      flex-shrink: 0;
       border-radius: 50%;
+      border: var(--avatar-border, none);
+      overflow: hidden;
+      isolation: isolate;
+    }
+    img, span {
       display: flex;
       align-items: center;
       justify-content: center;
+      border-radius: 50%;
       object-fit: cover;
       font-weight: 800;
       color: var(--rm-cocoa);
-      border: var(--avatar-border, none);
-      box-sizing: border-box;
+    }
+    img {
+      display: block;
     }
   `,
 })
