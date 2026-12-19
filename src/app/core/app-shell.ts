@@ -11,6 +11,28 @@ import { Injectable } from '@angular/core';
 export class AppShell {
   private count = 0;
 
+  constructor() {
+    // Rete di sicurezza contro lo "scivolamento di lato" su iPhone: Safari a volte
+    // sposta di lato un contenitore anche se ha overflow-x: hidden (es. quando
+    // tocchi un campo). Qualunque contenitore che non deve scorrere di lato
+    // viene rimesso al suo posto all'istante.
+    document.addEventListener(
+      'scroll',
+      (event) => {
+        const el = event.target;
+        if (el instanceof Element) {
+          if (el.scrollLeft !== 0) {
+            const ox = getComputedStyle(el).overflowX;
+            if (ox === 'hidden' || ox === 'clip') el.scrollLeft = 0;
+          }
+        } else if (window.scrollX !== 0) {
+          window.scrollTo(0, window.scrollY);
+        }
+      },
+      { capture: true, passive: true },
+    );
+  }
+
   enter() {
     this.count++;
     document.documentElement.classList.add('rm-shell');
