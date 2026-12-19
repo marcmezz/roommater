@@ -1,4 +1,5 @@
 import { Component, computed, ElementRef, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
+import { AppShell } from '../../core/app-shell';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth';
 import { MatchesService, MatchSummary, Message } from '../../core/matches';
@@ -22,6 +23,22 @@ interface Bubble {
   styleUrl: './chat.scss',
 })
 export class Chat implements OnInit, OnDestroy {
+  private shell = inject(AppShell);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /**
+   * Tastiera aperta: la chat prende l'altezza dello spazio davvero visibile
+   * (intestazione ferma in alto, scrittura appena sopra la tastiera).
+   */
+  private onViewport = () => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const el = this.host.nativeElement;
+    el.style.setProperty('--chat-height', `${vv.height}px`);
+    el.style.setProperty('--chat-offset', `${vv.offsetTop}px`);
+    this.scrollToBottom();
+  };
+
   /** L'id del match, preso dall'URL /chat/:id */
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
 
@@ -78,6 +95,10 @@ export class Chat implements OnInit, OnDestroy {
   });
 
   async ngOnInit() {
+    this.shell.enter();
+    window.visualViewport?.addEventListener('resize', this.onViewport);
+    window.visualViewport?.addEventListener('scroll', this.onViewport);
+    this.onViewport();
     try {
       const match = await this.service.get(this.id);
       if (!match) {
@@ -102,6 +123,9 @@ export class Chat implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.shell.leave();
+    window.visualViewport?.removeEventListener('resize', this.onViewport);
+    window.visualViewport?.removeEventListener('scroll', this.onViewport);
     this.stopListening?.();
     document.removeEventListener('visibilitychange', this.onVisible);
     if (this.heartbeat) clearInterval(this.heartbeat);

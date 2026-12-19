@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { AppShell } from '../../core/app-shell';
 import { RouterLink } from '@angular/router';
 import { MatchesService, MatchSummary } from '../../core/matches';
 import { UnreadService } from '../../core/unread';
@@ -79,7 +80,9 @@ import { BottomNav } from '../../shared/bottom-nav';
     .state .rm-btn { margin-top: 8px; text-decoration: none; }
   `,
 })
-export class Matches implements OnInit {
+export class Matches implements OnInit, OnDestroy {
+  private shell = inject(AppShell);
+
   private service = inject(MatchesService);
   readonly unread = inject(UnreadService);
 
@@ -88,6 +91,7 @@ export class Matches implements OnInit {
   readonly error = signal<string | null>(null);
 
   async ngOnInit() {
+    this.shell.enter();
     this.unread.refresh();
     try {
       this.matches.set(await this.service.list());
@@ -96,5 +100,9 @@ export class Matches implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  ngOnDestroy() {
+    this.shell.leave();
   }
 }

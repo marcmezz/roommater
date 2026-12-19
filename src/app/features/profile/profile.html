@@ -74,6 +74,9 @@
             <p class="block__hint">Questo browser non supporta le notifiche push. Prova con Chrome, Firefox, Edge o Safari aggiornati.</p>
           }
         }
+        @if (pushError()) {
+          <p class="error-box" role="alert">{{ pushError() }}</p>
+        }
       </section>
 
       <!-- ================= SU DI TE ================= -->

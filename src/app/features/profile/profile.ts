@@ -1,4 +1,5 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { AppShell } from '../../core/app-shell';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth';
@@ -21,7 +22,9 @@ const MAX_AVATAR_MB = 15;
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
-export class ProfilePage implements OnInit {
+export class ProfilePage implements OnInit, OnDestroy {
+  private shell = inject(AppShell);
+
   readonly profiles = inject(ProfileService);
   private houses = inject(HouseService);
   private invites = inject(InviteService);
@@ -29,6 +32,8 @@ export class ProfilePage implements OnInit {
   readonly push = inject(PushService);
   readonly install = inject(InstallService);
   readonly pushBusy = signal(false);
+  /** Errore delle notifiche, mostrato proprio sotto il pulsante */
+  readonly pushError = signal<string | null>(null);
   private router = inject(Router);
   private fb = inject(NonNullableFormBuilder);
 
@@ -64,6 +69,7 @@ export class ProfilePage implements OnInit {
   readonly error = signal<string | null>(null);
 
   async ngOnInit() {
+    this.shell.enter();
     const me = this.profiles.profile();
     if (!me) return;
 
@@ -193,14 +199,14 @@ export class ProfilePage implements OnInit {
 
   async togglePush() {
     this.pushBusy.set(true);
-    this.error.set(null);
+    this.pushError.set(null);
     try {
       if (this.push.status() === 'on') await this.push.disable();
       else await this.push.enable();
     } catch (err) {
       console.error('Notifiche push:', err);
       const detail = err instanceof Error ? err.message : ((err as { message?: string })?.message ?? String(err));
-      this.error.set(
+      this.pushError.set(
         this.push.status() === 'denied'
           ? 'Hai bloccato le notifiche: riattivale dalle impostazioni del browser.'
           : `Non sono riuscito ad attivare le notifiche: ${detail}`,
@@ -214,5 +220,9 @@ export class ProfilePage implements OnInit {
     await this.push.forgetDevice().catch(() => undefined);
     await this.auth.signOut();
     this.router.navigateByUrl('/login');
+  }
+
+  ngOnDestroy() {
+    this.shell.leave();
   }
 }

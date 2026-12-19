@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
+import { AppShell } from '../../core/app-shell';
+import { Component, computed, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ageFrom, FeedCard, FeedService, HouseCard, SeekerCard, SwipeDirection } from '../../core/feed';
 import { House, HouseService } from '../../core/house';
@@ -17,7 +18,9 @@ import { Swipeable } from './swipeable';
   templateUrl: './discover.html',
   styleUrl: './discover.scss',
 })
-export class Discover implements OnInit {
+export class Discover implements OnInit, OnDestroy {
+  private shell = inject(AppShell);
+
   readonly profiles = inject(ProfileService);
   private feed = inject(FeedService);
   private houses = inject(HouseService);
@@ -49,6 +52,7 @@ export class Discover implements OnInit {
   }
 
   async ngOnInit() {
+    this.shell.enter();
     // Un invito rimasto in sospeso (link aperto prima del login)? Riprendiamolo
     const pending = this.invites.pending;
     if (pending) {
@@ -163,5 +167,9 @@ export class Discover implements OnInit {
 
   closeMatch() {
     this.match.set(null);
+  }
+
+  ngOnDestroy() {
+    this.shell.leave();
   }
 }

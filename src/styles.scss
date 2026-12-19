@@ -40,6 +40,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+// Schermate "app": pagina bloccata, scorre solo il contenuto (vedi core/app-shell.ts)
+html.rm-shell body {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
 h1, h2, h3 {
   font-family: var(--rm-font-title);
   font-weight: 700;

@@ -61,10 +61,20 @@ export class PushService {
     // 3. L'iscrizione (riusiamo quella esistente, se c'è)
     let sub = await registration.pushManager.getSubscription();
     if (!sub) {
-      sub = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: base64UrlToBytes(environment.vapidPublicKey),
-      });
+      try {
+        sub = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: base64UrlToBytes(environment.vapidPublicKey),
+        });
+      } catch (err) {
+        // Tipico su Wi-Fi aziendali o pubbliche che bloccano il servizio push di Google
+        if (err instanceof Error && (err.name === 'AbortError' || /push service/i.test(err.message))) {
+          throw new Error(
+            'non riesco a collegarmi al servizio notifiche. Se sei su una rete Wi-Fi aziendale o pubblica, prova con i dati mobili.',
+          );
+        }
+        throw err;
+      }
     }
 
     // 4. Su Supabase
