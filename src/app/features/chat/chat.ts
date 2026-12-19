@@ -38,6 +38,11 @@ export class Chat implements OnInit, OnDestroy {
   readonly error = signal<string | null>(null);
 
   private stopListening: (() => void) | null = null;
+  /**
+   * Finché la chat è aperta e visibile la segno come letta ogni 20 secondi:
+   * così il server sa che sono qui e non mi manda la notifica dei messaggi.
+   */
+  private heartbeat: ReturnType<typeof setInterval> | null = null;
 
   /** Torno nell'app con la chat aperta: quello che è arrivato l'ho letto */
   private onVisible = () => {
@@ -81,6 +86,7 @@ export class Chat implements OnInit, OnDestroy {
 
       this.stopListening = this.service.listen(match.id, (message) => this.add(message));
       document.addEventListener('visibilitychange', this.onVisible);
+      this.heartbeat = setInterval(() => this.onVisible(), 20_000);
     } catch {
       this.error.set('Non riesco a caricare la chat. Riprova tra un attimo.');
     } finally {
@@ -91,6 +97,7 @@ export class Chat implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.stopListening?.();
     document.removeEventListener('visibilitychange', this.onVisible);
+    if (this.heartbeat) clearInterval(this.heartbeat);
   }
 
   async send() {

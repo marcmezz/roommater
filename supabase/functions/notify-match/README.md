@@ -1,6 +1,10 @@
-# notify-match — notifiche push quando nasce un match
+# notify-match — notifiche push per match e messaggi
 
-Quando nel database nasce una riga in `matches`, un **Database Webhook** chiama questa Edge Function, che manda una notifica push al cercatore e a tutti i coinquilini della casa. Toccando la notifica si apre la chat del match.
+Due **Database Webhook** chiamano questa Edge Function:
+- **nuova riga in `matches`** → *"È un match!"* al cercatore e a tutti i coinquilini;
+- **nuova riga in `messages`** → il messaggio a tutti gli altri della chat, mai a chi scrive. Chi ha la chat aperta in quel momento non viene avvisato: l'app segna la chat come letta ogni 20 secondi, e la funzione salta chi l'ha letta negli ultimi 45.
+
+Le notifiche della stessa chat si sostituiscono a vicenda (tag `chat-<id>`) invece di accumularsi. Toccandole si apre la chat.
 
 La cifratura delle notifiche (RFC 8291, `aes128gcm`) e la firma VAPID (RFC 8292) sono scritte a mano con le Web Crypto API, senza librerie: funzionano su Chrome, Firefox, Edge e Safari/iPhone.
 
@@ -26,10 +30,25 @@ La cifratura delle notifiche (RFC 8291, `aes128gcm`) e la firma VAPID (RFC 8292)
 
    In alternativa con la CLI: `npx supabase functions deploy notify-match --no-verify-jwt`.
 
-5. **Webhook** (Supabase → Database → Webhooks → Create a new hook):
-   - tabella `matches`, evento **Insert**;
-   - tipo **Supabase Edge Functions** (o HTTP Request verso `https://<progetto>.supabase.co/functions/v1/notify-match`), metodo POST;
-   - header HTTP: `x-webhook-secret` con lo **stesso valore** di `WEBHOOK_SECRET`.
+5. **Webhook** (Supabase → Integrations → Database Webhooks → Create a new hook), **due**, identici tranne la tabella:
+   - tabella `matches` (il primo) e `messages` (il secondo), evento **Insert**;
+   - tipo **Supabase Edge Functions** → `notify-match`, metodo POST;
+   - header HTTP:
+     - `x-webhook-secret` con lo **stesso valore** di `WEBHOOK_SECRET`;
+     - `apikey` con la chiave **publishable** (`sb_publishable_…`): senza, il "portiere" delle Edge Functions risponde 401 `MISSING_CREDENTIALS`.
+
+   In alternativa via SQL (dopo aver abilitato i Database Webhooks):
+   ```sql
+   create trigger notify_message_webhook
+   after insert on public.messages
+   for each row execute function supabase_functions.http_request(
+     'https://<progetto>.supabase.co/functions/v1/notify-match',
+     'POST',
+     '{"Content-Type":"application/json","x-webhook-secret":"<SEGRETO>","apikey":"<sb_publishable_...>"}',
+     '{}',
+     '5000'
+   );
+   ```
 
 ## Prova
 
@@ -37,4 +56,11 @@ La cifratura delle notifiche (RFC 8291, `aes128gcm`) e la firma VAPID (RFC 8292)
 2. Profilo → **Attiva le notifiche** → consenti.
 3. Con un altro account fai scattare un match: arriva la notifica.
 
-Se non arriva: Supabase → Edge Functions → notify-match → **Logs**. Un `401` vuol dire che il segreto del webhook non coincide. `sent: 0` vuol dire che nessun dispositivo dei due utenti ha attivato le notifiche.
+Se non arriva, guarda le risposte ricevute dai webhook:
+```sql
+select created, status_code, content from net._http_response order by created desc limit 5;
+```
+- `401` con `MISSING_CREDENTIALS` → manca l'header `apikey`;
+- `401` con `Unauthorized` → `x-webhook-secret` non coincide con `WEBHOOK_SECRET`;
+- `Hello …` → è online la funzione di esempio, non questo codice;
+- `{"sent":0}` → nessun destinatario con le notifiche attive (o stava leggendo la chat).

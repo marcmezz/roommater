@@ -2,12 +2,14 @@ import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth';
+import { InstallBanner } from '../../shared/install-banner';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, InstallBanner],
   template: `
     <main class="page">
+      <app-install-banner class="install" />
       <div class="brand">
         <svg width="56" height="56" viewBox="0 0 32 32" aria-hidden="true">
           <path d="M4 15 16 5l12 10v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" fill="#B5502F" />
@@ -68,6 +70,8 @@ import { AuthService } from '../../core/auth';
       gap: 28px;
       padding: 32px 20px;
     }
+    .install { display: block; width: 100%; max-width: 400px; }
+    .install:empty { display: none; }
     .brand { text-align: center; }
     .brand h1 { font-size: 36px; margin-top: 8px; }
     .tagline { margin: 6px 0 0; color: var(--rm-hazel); font-size: 16px; font-weight: 600; }

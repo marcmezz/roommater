@@ -243,6 +243,7 @@
 
 // ---------- Testo della card ----------
 .body {
+  overscroll-behavior: contain;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
